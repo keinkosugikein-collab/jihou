@@ -14,7 +14,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 html.no-scroll { overflow: hidden; }
-body { margin: 0; font-family: var(--font); color: var(--ink); line-height: 1.8; background: var(--bg); }
+body { margin: 0; font-family: var(--font); color: var(--ink); line-height: 1.8; background: var(--bg); word-break: auto-phrase; }
 [hidden] { display: none !important; }
 a { color: var(--accent); }
 h1, h2, h3 { line-height: 1.4; }

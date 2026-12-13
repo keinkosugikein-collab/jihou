@@ -47,6 +47,7 @@
 .cd-display[data-phase="final"] { background: var(--ink); color: #fff; }
 .cd-display[data-phase="final"] .cd-target { color: #c9d3e6; }
 .cd-num { font-size: clamp(4.5rem, 30vw, 9rem); line-height: 1; display: inline-block; min-width: 1.3em; }
+.cd-num:empty, .cd-unit:empty { display: none; }
 .cd-unit { font-size: 1.1rem; margin-left: .2em; }
 .cd-display[data-phase="done"] { background: #e6f4ec; }
 .cd-sub { font-size: .95rem; font-variant-numeric: tabular-nums; }

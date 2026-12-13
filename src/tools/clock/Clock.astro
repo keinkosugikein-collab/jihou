@@ -64,7 +64,7 @@ const ticks = Array.from({ length: 60 }, (_, i) => i);
     <button type="button" class="btn" data-el="resync" data-hide-in-full>{c.resync}</button>
   </div>
   <p class="clock-note" data-el="sound-note" role="status" hidden></p>
-  <p class="clock-note" data-el="wake-note" role="status" hidden></p>
+  <p class="clock-note" data-el="wake-note" role="status" data-hide-in-full hidden></p>
 
   <div class="clock-panels" data-hide-in-full>
     <details class="panel" data-el="cd-panel" open={o.countdownOpen}>
