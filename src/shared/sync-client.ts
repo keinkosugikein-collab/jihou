@@ -110,15 +110,26 @@ export class TimeSync {
         if (sample) samples.push(sample);
         else if (samples.length === 0 && i >= 1) break; // 2回続けて失敗したら、つながらないとみなす
       }
-      const next = bestSync(samples) ?? (await measureByDateHeader());
-      const perf = performance.now();
-      if (next) {
-        this.sync = preferSync(this.untrusted ? null : this.sync, next, perf);
+      const measured = bestSync(samples);
+      const hasGoodSync = !this.untrusted && this.sync?.source === 'api';
+      if (measured) {
+        this.sync = preferSync(this.untrusted ? null : this.sync, measured, performance.now());
         this.untrusted = false;
-        this.status = this.sync!.source === 'api' ? 'ok' : 'rough';
-        if (this.sync!.source === 'api') save(SAVED_KEY, { offset: this.sync!.deviceOffset, at: wallNow() } satisfies Saved);
+        this.status = 'ok';
+        save(SAVED_KEY, { offset: this.sync!.deviceOffset, at: wallNow() } satisfies Saved);
+      } else if (hasGoodSync) {
+        // 前に測れた基準があるなら、それを使い続けて「未確認」と出す（仕様：最後に測ったずれを使う）
+        this.status = 'stale';
       } else {
-        this.status = this.sync ? 'stale' : 'none';
+        // 一度も測れていない：予備として Date ヘッダー（秒単位）でおおまかに補正する
+        const rough = await measureByDateHeader();
+        if (rough) {
+          this.sync = rough;
+          this.untrusted = false;
+          this.status = 'rough';
+        } else {
+          this.status = this.sync ? 'stale' : 'none';
+        }
       }
     } finally {
       this.lastAttempt = performance.now();
