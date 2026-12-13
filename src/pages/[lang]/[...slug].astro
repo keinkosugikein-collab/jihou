@@ -1,0 +1,23 @@
+---
+// 時報のページはすべてこの1枚から作る。中身と初期設定は src/data/tools/clock/<lang>.json
+import ToolLayout from '../../layouts/ToolLayout.astro';
+import Clock from '../../tools/clock/Clock.astro';
+import type { ClockPage } from '../../tools/clock/types';
+import { getTool } from '../../data';
+import { getMessages, languages } from '../../i18n';
+
+export function getStaticPaths() {
+  return languages.flatMap((lang) =>
+    (getTool<ClockPage>(lang, 'clock')?.pages ?? []).map((page) => ({
+      params: { lang, slug: page.slug || undefined },
+      props: { page },
+    })),
+  );
+}
+
+const lang = Astro.params.lang!;
+const { page } = Astro.props as { page: ClockPage };
+---
+<ToolLayout lang={lang} tool="clock" page={page}>
+  <Clock t={getMessages(lang)} slug={page.slug} options={page.clock} />
+</ToolLayout>

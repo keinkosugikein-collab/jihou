@@ -1,0 +1,22 @@
+---
+// "/" はブラウザの言語に合わせて振り分ける。対応していない言語は日本語へ
+import { defaultLanguage, getMessages, languages } from '../i18n';
+const t = getMessages(defaultLanguage);
+const target = `/${defaultLanguage}/`;
+---
+<!doctype html>
+<html lang={t.meta.lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{t.site.name}（{t.site.nameJa}）</title>
+    <link rel="canonical" href={new URL(target, Astro.site).href} />
+    <script is:inline define:vars={{ languages, defaultLanguage }}>
+      var wanted = (navigator.languages || [navigator.language]).map(function (l) { return l.slice(0, 2).toLowerCase(); });
+      var lang = wanted.find(function (l) { return languages.includes(l); }) || defaultLanguage;
+      location.replace('/' + lang + '/' + location.search + location.hash);
+    </script>
+    <noscript><meta http-equiv="refresh" content={`0; url=${target}`} /></noscript>
+  </head>
+  <body><p><a href={target}>{t.root.redirecting}</a></p></body>
+</html>

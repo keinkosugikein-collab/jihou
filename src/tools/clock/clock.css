@@ -1,0 +1,87 @@
+.clock {
+  background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+  padding: 14px 12px 12px; text-align: center;
+}
+.clock-face { display: grid; justify-items: center; }
+.clock-date { margin: 0; font-size: .95rem; color: var(--muted); font-variant-numeric: tabular-nums; min-height: 1.8em; }
+.clock-zone { display: inline-block; margin-left: 4px; padding: 0 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: .8rem; }
+
+/* 数字が主役。桁が変わっても幅が揺れないよう等幅数字にし、各桁の幅も固定する */
+.clock-digital {
+  font-family: var(--digits); font-variant-numeric: tabular-nums; font-feature-settings: "tnum";
+  font-weight: 600; line-height: 1; letter-spacing: .01em; color: var(--ink);
+  font-size: clamp(3.4rem, 17vw, 8.5rem); margin: 6px 0 4px; white-space: nowrap;
+}
+.clock-digital .d2 { display: inline-block; width: 1.25em; text-align: center; }
+.clock-digital .d1 { display: inline-block; width: .62em; text-align: center; }
+.clock-digital .colon { display: inline-block; width: .3em; text-align: center; position: relative; top: -.06em; color: var(--muted); }
+.clock-digital .tenth { font-size: .42em; color: var(--muted); margin-left: .04em; }
+.is-large .clock-digital { font-size: clamp(3.6rem, 18.5vw, 10rem); }
+.is-analog .clock-digital { font-size: clamp(2.6rem, 12vw, 5rem); }
+.clock-readout { margin: 0 0 4px; font-size: clamp(1.05rem, 4.6vw, 1.6rem); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.clock-analog { width: min(64vw, 260px); margin: 4px 0; }
+.clock-analog svg { display: block; width: 100%; height: auto; }
+.clock-analog .dial { fill: #fff; stroke: var(--ink); stroke-width: 3; }
+.clock-analog .tick { stroke: var(--muted); stroke-width: 1.5; }
+.clock-analog .tick.major { stroke: var(--ink); stroke-width: 3.5; }
+.clock-analog .hand { stroke: var(--ink); stroke-linecap: round; }
+.clock-analog .hand-h { stroke-width: 7; }
+.clock-analog .hand-m { stroke-width: 4.5; }
+.clock-analog .hand-s line { stroke: #c2410c; stroke-width: 2; }
+.clock-analog .hand-s circle { fill: #c2410c; }
+
+.clock-status, .clock-device { margin: 0; font-size: .88rem; line-height: 1.6; }
+.clock-status { color: var(--muted); }
+.clock-status::before { content: ""; display: inline-block; width: .6em; height: .6em; border-radius: 50%; margin-right: .45em; background: #9aa3b5; vertical-align: .05em; }
+.clock-status[data-state="ok"]::before { background: #1f8a4c; }
+.clock-status[data-state="rough"]::before, .clock-status[data-state="stale"]::before, .clock-status[data-state="none"]::before { background: #c27a00; }
+.clock-status[data-state="stale"], .clock-status[data-state="none"], .clock-status[data-state="rough"] { color: var(--warn); }
+.clock-device { font-weight: 700; margin-bottom: 10px; }
+
+/* 秒読み */
+.cd-display { width: 100%; margin: 8px 0 12px; padding: 10px 8px; border-radius: 12px; background: var(--accent-soft); }
+.cd-display p { margin: 0; }
+.cd-target { font-size: .9rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cd-main { font-family: var(--digits); font-variant-numeric: tabular-nums; font-weight: 700; font-size: clamp(1.5rem, 7vw, 2.4rem); line-height: 1.3; }
+.cd-display[data-phase="final"] { background: var(--ink); color: #fff; }
+.cd-display[data-phase="final"] .cd-target { color: #c9d3e6; }
+.cd-num { font-size: clamp(4.5rem, 30vw, 9rem); line-height: 1; display: inline-block; min-width: 1.3em; }
+.cd-unit { font-size: 1.1rem; margin-left: .2em; }
+.cd-display[data-phase="done"] { background: #e6f4ec; }
+.cd-sub { font-size: .95rem; font-variant-numeric: tabular-nums; }
+
+.clock-controls { margin: 4px 0 2px; }
+.clock-note { margin: 6px 0 0; font-size: .85rem; color: var(--warn); }
+
+/* 設定パネル */
+.clock-panels { display: grid; gap: 8px; margin-top: 12px; text-align: left; }
+.panel { border: 1px solid var(--line); border-radius: 10px; background: #fbfcfd; }
+.panel summary { cursor: pointer; padding: 10px 14px; font-weight: 700; min-height: 44px; }
+.panel-body { padding: 0 14px 12px; display: grid; gap: 10px; }
+.panel-body .row { justify-content: flex-start; }
+.panel-label { margin: 0; font-size: .85rem; color: var(--muted); }
+.panel-note { margin: 0; font-size: .8rem; color: var(--muted); }
+.cd-inputs { display: flex; flex-wrap: wrap; gap: 10px; }
+.cd-inputs label, .select, .cd-url { display: grid; gap: 2px; font-size: .85rem; color: var(--muted); }
+.cd-inputs input, .select select, .cd-url input {
+  font: inherit; font-size: 1rem; color: var(--ink); min-height: 44px; padding: 4px 10px;
+  border: 1px solid #b9c1cf; border-radius: 8px; background: #fff; font-variant-numeric: tabular-nums;
+}
+.cd-inputs input[type="date"] { min-width: 10.5em; }
+.cd-inputs input[type="time"] { min-width: 9em; }
+.check { display: flex; gap: 8px; align-items: flex-start; font-size: .92rem; cursor: pointer; }
+.check input { width: 20px; height: 20px; margin: 3px 0 0; flex: none; }
+.select { justify-items: start; }
+.clock-disclaimer { margin: 12px 0 0; font-size: .8rem; color: var(--muted); }
+.clock-noscript { text-align: center; color: var(--warn); }
+
+/* 全画面：時計と秒読みを画面いっぱいに */
+html .clock.is-full { border: 0; border-radius: 0; }
+html .clock.is-full .clock-digital { font-size: min(19vw, 34vh); }
+html .clock.is-full.is-analog .clock-digital { font-size: min(11vw, 14vh); }
+html .clock.is-full .clock-analog { width: min(70vw, 52vh); }
+html .clock.is-full .clock-date { font-size: clamp(1rem, 2.6vw, 1.6rem); }
+html .clock.is-full .cd-display { max-width: 900px; }
+html .clock.is-full .cd-main { font-size: min(7vw, 9vh); }
+html .clock.is-full .cd-num { font-size: min(30vw, 34vh); }

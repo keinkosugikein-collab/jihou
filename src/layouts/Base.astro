@@ -1,0 +1,104 @@
+---
+import { getMessages, languages, defaultLanguage } from '../i18n';
+import { getLegalPages, getSlugs, getTools, ogImagePath, pagePath } from '../data';
+import AdSlot from '../shared/AdSlot.astro';
+import '../styles/global.css';
+
+interface Props {
+  lang: string;
+  title: string;
+  description: string;
+  /** ページのスラッグ。canonical を持たないページ（404）は省略 */
+  slug?: string;
+  ogImage?: string;
+  jsonLd?: object[];
+  noindex?: boolean;
+  /** PC右側の広告枠を置くか（上の slot="top"＝時計の横には来ない） */
+  sidebar?: boolean;
+}
+const { lang, title, description, slug, ogImage, jsonLd = [], noindex = false, sidebar = false } = Astro.props;
+const t = getMessages(lang);
+const url = (path: string) => new URL(path, Astro.site).href;
+const canonical = slug === undefined ? undefined : url(pagePath(lang, slug));
+const image = url(ogImage ?? ogImagePath(lang, ''));
+const alternates = slug === undefined ? [] : languages.filter((l) => getSlugs(l).includes(slug));
+// ヘッダーのメニュー：全ツールのページ
+const navPages = getTools(lang).flatMap((tool) => tool.pages);
+---
+<!doctype html>
+<html lang={t.meta.lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex" />}
+    {canonical && <link rel="canonical" href={canonical} />}
+    {alternates.length > 1 && alternates.map((l) => <link rel="alternate" hreflang={l} href={url(pagePath(l, slug!))} />)}
+    {alternates.length > 1 && <link rel="alternate" hreflang="x-default" href={url(pagePath(defaultLanguage, slug!))} />}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={t.site.name} />
+    <meta property="og:locale" content={t.meta.ogLocale} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    {canonical && <meta property="og:url" content={canonical} />}
+    <meta property="og:image" content={image} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#f6f7f9" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    {jsonLd.map((data) => (
+      <script is:inline type="application/ld+json" set:html={JSON.stringify(data).replace(/</g, '\\u003c')} />
+    ))}
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="logo" href={`/${lang}/`}>
+        <b>{t.site.name}</b>
+        <small>{t.site.nameJa}</small>
+      </a>
+      {navPages.length > 1 && (
+        <Fragment>
+          {/* 広い画面は横並び、狭い画面は「メニュー▼」（表示の切り替えは CSS） */}
+          <nav class="tool-nav" aria-label={t.nav.pages}>
+            <ul>
+              {navPages.map((p) => (
+                <li><a href={pagePath(lang, p.slug)} aria-current={p.slug === slug ? 'page' : undefined}>{p.navLabel}</a></li>
+              ))}
+            </ul>
+          </nav>
+          <details class="tool-menu">
+            <summary>{t.nav.menu}</summary>
+            <nav aria-label={t.nav.pages}>
+              <ul>
+                {navPages.map((p) => (
+                  <li><a href={pagePath(lang, p.slug)} aria-current={p.slug === slug ? 'page' : undefined}>{p.navLabel}</a></li>
+                ))}
+              </ul>
+            </nav>
+          </details>
+        </Fragment>
+      )}
+    </header>
+    <main class="main">
+      <div class="top"><slot name="top" /></div>
+      <div class="layout">
+        <div class="content"><slot /></div>
+        {sidebar && <aside class="aside"><AdSlot position="sidebar" /></aside>}
+      </div>
+    </main>
+    <footer class="site-footer">
+      <nav aria-label={t.nav.footerLabel}>
+        <ul>
+          {getLegalPages(lang).map((p) => <li><a href={pagePath(lang, p.slug)}>{t.nav[p.slug as 'about' | 'privacy' | 'contact']}</a></li>)}
+        </ul>
+      </nav>
+      <p>© {t.site.name}　{t.footer.operatedBy.replace('{operator}', t.site.operator)}</p>
+    </footer>
+    <script>
+      import '../shared/tool-menu.ts';
+    </script>
+  </body>
+</html>

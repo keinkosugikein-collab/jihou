@@ -1,0 +1,12 @@
+---
+import Base from '../layouts/Base.astro';
+import { defaultLanguage, getMessages } from '../i18n';
+const t = getMessages(defaultLanguage);
+---
+<Base lang={defaultLanguage} title={`${t.notFound.title}｜${t.site.name}`} description={t.notFound.body} noindex>
+  <h1 class="page-title">{t.notFound.title}</h1>
+  <div class="card">
+    <p>{t.notFound.body}</p>
+    <p><a href={`/${defaultLanguage}/`}>{t.notFound.back}</a></p>
+  </div>
+</Base>

@@ -1,0 +1,36 @@
+---
+// 運営者情報・プライバシーポリシー・お問い合わせ。中身は src/data/legal/<lang>.json
+import Base from '../../layouts/Base.astro';
+import { getLegalPages, type LegalPage } from '../../data';
+import { getMessages, languages } from '../../i18n';
+import { CONTACT_EMAIL, POLICY_DATE } from '../../config';
+
+export function getStaticPaths() {
+  return languages.flatMap((lang) =>
+    getLegalPages(lang).map((page) => ({ params: { lang, doc: page.slug }, props: { page } })),
+  );
+}
+
+const lang = Astro.params.lang!;
+const { page } = Astro.props as { page: LegalPage };
+const t = getMessages(lang);
+/** 本文中のURLをリンクにする（奇数番目がURL） */
+const parts = (text: string) => text.split(/(https:\/\/[A-Za-z0-9./_-]+)/);
+---
+<Base lang={lang} slug={page.slug} title={page.title} description={page.description}>
+  <h1 class="page-title">{page.h1}</h1>
+  <article class="card">
+    {page.sections.map((section) => (
+      <section>
+        <h2>{section.heading}</h2>
+        {section.body.map((text) => (
+          <p>{parts(text).map((part, i) => (i % 2 ? <a href={part} rel="noopener">{part}</a> : part))}</p>
+        ))}
+        {section.contact && (
+          <p>{CONTACT_EMAIL ? <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> : t.legal.contactPending}</p>
+        )}
+      </section>
+    ))}
+    {page.slug === 'privacy' && POLICY_DATE && <p>{t.legal.established.replace('{date}', POLICY_DATE)}</p>}
+  </article>
+</Base>

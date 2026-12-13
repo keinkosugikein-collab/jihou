@@ -1,0 +1,111 @@
+---
+// 秒まで正確な時計。どの用途ページもこの部品を使い、初期設定（options）だけを変える。
+// 全画面にする範囲は data-fullscreen-root、全画面中に隠す部分は data-hide-in-full。
+import type { Messages } from '../../i18n';
+import type { ClockConfig, ClockOptions } from './types';
+import { RELEASE_LEADS } from '../../shared/chime.ts';
+import '../../shared/tool.css';
+import './clock.css';
+
+interface Props {
+  t: Messages;
+  slug: string;
+  options: ClockOptions;
+}
+const { t, slug, options: o } = Astro.props;
+const c = t.clock;
+const cd = t.countdown;
+const s = t.sound;
+const config: ClockConfig = {
+  slug,
+  chime: o.chime,
+  analog: o.analog,
+  readout: o.readout,
+  messages: { clock: t.clock, sound: t.sound, wake: t.wake, countdown: t.countdown, common: t.common },
+};
+/** よくある発売時刻 */
+const presets = ['10:00', '12:00', '18:00', '20:00', '21:00'];
+const ticks = Array.from({ length: 60 }, (_, i) => i);
+---
+<section class:list={['clock', { 'is-large': o.large }]} data-clock={JSON.stringify(config)} data-fullscreen-root aria-label={c.label}>
+  <div class="clock-face">
+    <p class="clock-date"><span data-el="date"></span> <span class="clock-zone">{c.jst}</span></p>
+    <div class="clock-analog" data-el="analog-box" hidden>
+      <svg viewBox="-100 -100 200 200" role="img" aria-label={c.analogLabel}>
+        <circle r="97" class="dial" />
+        {ticks.map((i) => (
+          <line y1="-90" y2={i % 5 ? -84 : -76} transform={`rotate(${i * 6})`} class:list={['tick', { major: i % 5 === 0 }]} />
+        ))}
+        <line y1="10" y2="-50" class="hand hand-h" data-el="hand-h" />
+        <line y1="12" y2="-72" class="hand hand-m" data-el="hand-m" />
+        <g data-el="hand-s" class="hand-s"><line y1="18" y2="-80" /><circle r="4" /></g>
+      </svg>
+    </div>
+    <div class="clock-digital" role="timer" aria-label={c.label}>
+      <span class="d2" data-el="h">--</span><span class="colon">:</span><span class="d2" data-el="m">--</span><span class="colon">:</span><span class="d2" data-el="s">--</span><span class="tenth">.<span class="d1" data-el="t">-</span></span>
+    </div>
+    {o.readout && <p class="clock-readout" data-el="readout" aria-hidden="true">&nbsp;</p>}
+
+    <div class="cd-display" data-el="cd" data-phase="none" hidden>
+      <p class="cd-target" data-el="cd-target"></p>
+      <p class="cd-main"><span data-el="cd-main"></span><span class="cd-num" data-el="cd-num"></span><span class="cd-unit" data-el="cd-unit"></span></p>
+      <p class="cd-sub" data-el="cd-sub"></p>
+    </div>
+
+    <p class="clock-status" data-el="status" data-state="syncing">{c.status.syncing}</p>
+    <p class="clock-device" data-el="device">{c.device.unknown}</p>
+  </div>
+
+  <div class="row clock-controls">
+    <button type="button" class="btn" data-el="sound" aria-pressed="false">{s.off}</button>
+    {o.analog && <button type="button" class="btn" data-el="analog" aria-pressed="false">{c.analog}</button>}
+    <button type="button" class="btn" data-el="fullscreen">{t.common.fullscreen}</button>
+    <button type="button" class="btn" data-el="wake" aria-pressed="false" data-hide-in-full>{t.wake.off}</button>
+    <button type="button" class="btn" data-el="resync" data-hide-in-full>{c.resync}</button>
+  </div>
+  <p class="clock-note" data-el="sound-note" role="status" hidden></p>
+  <p class="clock-note" data-el="wake-note" role="status" hidden></p>
+
+  <div class="clock-panels" data-hide-in-full>
+    <details class="panel" data-el="cd-panel" open={o.countdownOpen}>
+      <summary>{cd.summary}</summary>
+      <div class="panel-body">
+        <div class="cd-inputs">
+          <label>{cd.date}<input type="date" data-el="cd-date" autocomplete="off" /></label>
+          <label>{cd.time}<input type="time" step="1" data-el="cd-time" autocomplete="off" /></label>
+        </div>
+        <p class="panel-label">{cd.presets}</p>
+        <div class="row">
+          {presets.map((p) => <button type="button" class="btn btn-small" data-preset={p}>{p}</button>)}
+        </div>
+        <div class="row">
+          <button type="button" class="btn btn-small" data-el="cd-clear">{cd.clear}</button>
+          <button type="button" class="btn btn-small" data-el="cd-share">{cd.share}</button>
+        </div>
+        <p class="clock-note" data-el="cd-message" role="status" hidden></p>
+        <label class="cd-url" data-el="cd-url-box" hidden>{cd.shareUrlLabel}<input type="text" readonly data-el="cd-url" /></label>
+        <p class="panel-note">{cd.saved}</p>
+      </div>
+    </details>
+
+    <details class="panel">
+      <summary>{s.heading}</summary>
+      <div class="panel-body">
+        <label class="check"><input type="checkbox" data-el="chime-minute" checked={o.chime.minute} />{s.minute}</label>
+        <label class="select">{s.release}
+          <select data-el="chime-release">
+            {RELEASE_LEADS.map((lead) => <option value={lead} selected={lead === o.chime.release}>{s.releaseOptions[String(lead) as '0' | '3' | '10']}</option>)}
+          </select>
+        </label>
+        <div class="row"><button type="button" class="btn btn-small" data-el="sound-test">{s.test}</button></div>
+        <p class="panel-note">{s.note}</p>
+      </div>
+    </details>
+  </div>
+  <p class="clock-disclaimer" data-hide-in-full>{c.disclaimer}</p>
+</section>
+<noscript><p class="clock-noscript">{c.noscript}</p></noscript>
+
+<script>
+  import './app.ts';
+</script>

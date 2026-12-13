@@ -1,0 +1,7 @@
+---
+// 広告枠。いまは高さだけ確保した空の場所（AdSense のコードは後でここに入れる）。
+// 時計と秒読みの近くには置かない（発売の瞬間に押し間違えないように）。置き場所は ToolLayout.astro と Base.astro。
+interface Props { position: 'in-content' | 'sidebar' }
+const { position } = Astro.props;
+---
+<div class={`ad ad-${position}`} data-ad-slot={position}></div>

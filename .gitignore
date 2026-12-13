@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.astro/
+.wrangler/
+.dev.vars
+.env
+.env.*
+lighthouse*.json
+lighthouse*.html
+.claude/settings.local.json
+Thumbs.db
+.DS_Store

@@ -1,0 +1,103 @@
+---
+// ツールのページ共通の並び。ツール本体（時計）は slot="top" で渡し、画面の一番上に置く。
+// 見出し → 時計 →（ここから下が説明）使い方 → 広告 → こんなときに → 仕組みと注意 → 広告 → FAQ → 他ページへのリンク
+// 広告は時計・秒読みのすぐ下と横には置かない（PC右側の広告も説明の横から始まる）。
+import Base from './Base.astro';
+import AdSlot from '../shared/AdSlot.astro';
+import { getTool, getTools, ogImagePath, pagePath, type ContentPage } from '../data';
+import { getMessages } from '../i18n';
+
+interface Props {
+  lang: string;
+  tool: string;
+  page: ContentPage;
+}
+const { lang, tool: toolId, page } = Astro.props;
+const t = getMessages(lang);
+const tool = getTool(lang, toolId)!;
+const otherTools = getTools(lang).filter((x) => x.id !== toolId);
+const url = new URL(pagePath(lang, page.slug), Astro.site).href;
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: page.title,
+    url,
+    description: page.description,
+    inLanguage: lang,
+    applicationCategory: 'UtilitiesApplication',
+    operatingSystem: 'Any',
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'JPY' },
+    publisher: { '@type': 'Organization', name: t.site.operator },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: page.faq.map(({ q, a }) => ({
+      '@type': 'Question',
+      name: q,
+      acceptedAnswer: { '@type': 'Answer', text: a },
+    })),
+  },
+];
+---
+<Base
+  lang={lang}
+  slug={page.slug}
+  title={page.title}
+  description={page.description}
+  ogImage={ogImagePath(lang, page.slug)}
+  jsonLd={jsonLd}
+  sidebar
+>
+  <Fragment slot="top">
+    <h1 class="page-title">{page.h1}</h1>
+    <slot />
+  </Fragment>
+
+  <p class="lead">{page.lead}</p>
+  <section class="card">
+    <h2>{t.page.howTo}</h2>
+    <ol>{page.howTo.map((step) => <li>{step}</li>)}</ol>
+  </section>
+  <AdSlot position="in-content" />
+  <section class="card">
+    <h2>{t.page.uses}</h2>
+    {page.uses.map((use) => (<><h3>{use.title}</h3><p>{use.text}</p></>))}
+  </section>
+  {tool.notes.map((note) => (
+    <section class="card">
+      <h2>{note.heading}</h2>
+      {note.body.map((text) => <p>{text}</p>)}
+    </section>
+  ))}
+  <AdSlot position="in-content" />
+  <section class="card">
+    <h2>{t.page.faq}</h2>
+    {page.faq.map((item) => (<><h3>{item.q}</h3><p>{item.a}</p></>))}
+  </section>
+
+  {tool.pages.length > 1 && (
+    <nav aria-labelledby="related">
+      <h2 id="related">{tool.relatedHeading}</h2>
+      <ul class="links">
+        {tool.pages.map((p) => (
+          <li>
+            {p.slug === page.slug
+              ? <span aria-current="page">{p.navLabel}</span>
+              : <a href={pagePath(lang, p.slug)}>{p.navLabel}</a>}
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )}
+  {otherTools.length > 0 && (
+    <nav aria-labelledby="other-tools">
+      <h2 id="other-tools">{t.page.otherTools}</h2>
+      <ul class="links">
+        {otherTools.map((x) => <li><a href={pagePath(lang, x.pages[0]!.slug)}>{x.label}</a></li>)}
+      </ul>
+    </nav>
+  )}
+</Base>

@@ -1,0 +1,4 @@
+/* 各ツール共通の全画面表示。ツール側の指定より優先させるため html を付ける */
+html [data-fullscreen-root].is-full { background: var(--bg); padding: 12px; display: flex; flex-direction: column; justify-content: center; align-items: center; overflow: auto; }
+html [data-fullscreen-root].is-pseudo-full { position: fixed; inset: 0; z-index: 100; height: 100dvh; }
+html [data-fullscreen-root].is-full [data-hide-in-full] { display: none; }

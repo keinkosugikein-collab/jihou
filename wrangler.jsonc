@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "jihou",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  // 静的ファイル（dist/）はそのまま配信し、/api/* だけ Worker のコードを通す。
+  // ページの表示では Worker が動かないので、無料枠のリクエスト数を使うのは /api/time だけになる。
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*"]
+  },
+  "observability": { "enabled": true }
+}
