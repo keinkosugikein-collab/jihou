@@ -102,7 +102,7 @@ Node.js 22.23.4 以上が必要です。
 
 ## 公開前のチェックリスト
 
-- [ ] `src/config.ts` にポリシー制定日を記入する（連絡先メールアドレスは Kurukuru と同じものを記入済み）
+- [x] `src/config.ts` にポリシー制定日を記入する（公開日 2026-12-13。連絡先メールアドレスは Kurukuru と同じ）
 - [ ] 運営者情報とプライバシーポリシーの内容を確認する（雛形です。法的な確認はしていません）
 - [ ] iPhone の実機で、時報音（マナーモードも）・全画面・画面を消さない・秒読みを確認する
 - [ ] Android の実機で、画面を消さない・別のタブを開いている間の時報音を確認する
@@ -117,7 +117,7 @@ Node.js 22.23.4 以上が必要です。
 GitHub で空のリポジトリ（非公開で可）を作ってから、このフォルダで実行します（コミットは作成済みです）。
 
 ```powershell
-git remote add origin https://github.com/<ユーザー名>/jihou.git
+git remote add origin https://github.com/keinkosugikein-collab/jihou.git
 ```
 
 ```powershell
