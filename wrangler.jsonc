@@ -11,5 +11,6 @@
     "not_found_handling": "404-page",
     "run_worker_first": ["/api/*"]
   },
-  "observability": { "enabled": true }
+  // リクエストごとのログ（Workers Logs）は使わない。不具合を調べるときだけ true にして deploy する
+  "observability": { "enabled": false }
 }
