@@ -54,7 +54,7 @@ Node.js 22.23.4 以上が必要です。
 - 用途ページを増やすときは `src/data/tools/clock/ja.json` の `pages` に1件足して `npm run og` を実行し、できた画像も一緒にコミットします。ページの並びを確認するテスト（`tests/data.test.ts`）も直してください。
 - 登録し忘れ（`src/pages/` にファイルを作ったのに `src/data/` に無い、OGP画像が無い）があると `npm run build` が失敗します。
 - OGP画像はPCの日本語フォントで描くため、Cloudflare 上のビルドでは作りません。
-- 別のツールを足すときは、`src/data/tools/<名前>/ja.json`（ページの内容）と `src/tools/<名前>/`（画面と動き）を作り、`src/pages/[lang]/[...slug].astro` にその部品を1行足します。ヘッダーのメニュー・sitemap・「ほかのツール」のリンクは自動で増えます。ポモドーロがその例です。
+- 別のツールを足すときは、`src/data/tools/<名前>/ja.json`（ページの内容）、`src/tools/<名前>/`（画面と動き）、`src/pages/[lang]/<名前>.astro`（ページ。ポモドーロの `pomodoro.astro` をまねる）を作ります。ヘッダーのメニュー・sitemap・「ほかのツール」のリンクは自動で増えます。ページのファイルをツールごとに分けるのは、同じファイルで部品を読み込むと、ほかのツールの見た目（CSS）までページに入るためです。
 
 ## 時刻の仕組み
 

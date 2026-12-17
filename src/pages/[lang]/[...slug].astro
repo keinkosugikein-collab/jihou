@@ -1,30 +1,23 @@
 ---
-// ツールのページはすべてこの1枚から作る。中身と初期設定は src/data/tools/<ツール名>/<lang>.json
-// 時報（clock）は用途ページごとに初期設定を変える。ポモドーロ（pomodoro）は1ページ。
+// 時報のページはすべてこの1枚から作る。中身と初期設定は src/data/tools/clock/<lang>.json
 import ToolLayout from '../../layouts/ToolLayout.astro';
 import Clock from '../../tools/clock/Clock.astro';
-import Pomodoro from '../../tools/pomodoro/Pomodoro.astro';
 import type { ClockPage } from '../../tools/clock/types';
-import type { ContentPage } from '../../data';
-import { getTools } from '../../data';
+import { getTool } from '../../data';
 import { getMessages, languages } from '../../i18n';
 
 export function getStaticPaths() {
   return languages.flatMap((lang) =>
-    getTools(lang).flatMap((tool) =>
-      tool.pages.map((page) => ({
-        params: { lang, slug: page.slug || undefined },
-        props: { toolId: tool.id, page },
-      })),
-    ),
+    (getTool<ClockPage>(lang, 'clock')?.pages ?? []).map((page) => ({
+      params: { lang, slug: page.slug || undefined },
+      props: { page },
+    })),
   );
 }
 
 const lang = Astro.params.lang!;
-const { toolId, page } = Astro.props as { toolId: string; page: ContentPage };
-const t = getMessages(lang);
+const { page } = Astro.props as { page: ClockPage };
 ---
-<ToolLayout lang={lang} tool={toolId} page={page}>
-  {toolId === 'clock' && <Clock t={t} slug={page.slug} options={(page as ClockPage).clock} />}
-  {toolId === 'pomodoro' && <Pomodoro t={t} />}
+<ToolLayout lang={lang} tool="clock" page={page}>
+  <Clock t={getMessages(lang)} slug={page.slug} options={page.clock} />
 </ToolLayout>

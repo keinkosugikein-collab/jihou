@@ -1,0 +1,22 @@
+---
+// ポモドーロタイマーのページ。中身は src/data/tools/pomodoro/<lang>.json
+// 時報のページ（[...slug].astro）と分けて、互いの見た目（CSS）がページに入らないようにしている
+import ToolLayout from '../../layouts/ToolLayout.astro';
+import Pomodoro from '../../tools/pomodoro/Pomodoro.astro';
+import { getTool } from '../../data';
+import type { PomodoroPage } from '../../tools/pomodoro/types';
+import { getMessages, languages } from '../../i18n';
+
+export function getStaticPaths() {
+  return languages.flatMap((lang) => {
+    const page = getTool<PomodoroPage>(lang, 'pomodoro')?.pages[0];
+    return page ? [{ params: { lang }, props: { page } }] : [];
+  });
+}
+
+const lang = Astro.params.lang!;
+const { page } = Astro.props as { page: PomodoroPage };
+---
+<ToolLayout lang={lang} tool="pomodoro" page={page}>
+  <Pomodoro t={getMessages(lang)} />
+</ToolLayout>
