@@ -9,6 +9,7 @@ import { countdown, formatReleaseHash, parseReleaseHash } from '../../shared/cou
 import { format } from '../../shared/format.ts';
 import { setupFullscreen } from '../../shared/fullscreen.ts';
 import { jstParts, nextJstTime, pad2, parseJstInput, toJstInput, type JstParts } from '../../shared/jst.ts';
+import { SilentModeOverride, isAppleMobile } from '../../shared/silent-mode.ts';
 import { ChimePlayer } from '../../shared/sound.ts';
 import { load, save } from '../../shared/storage.ts';
 import { TimeSync } from '../../shared/sync-client.ts';
@@ -27,6 +28,7 @@ const RELEASE_KEY = 'jihou:v1:release';
 const CHIME_KEY = `jihou:v1:chime:${config.slug || 'top'}`;
 const SOUND_KEY = 'jihou:v1:sound';
 const ANALOG_KEY = 'jihou:v1:analog';
+const SILENT_KEY = 'jihou:v1:silent';
 /** 発売時刻を過ぎてからこれだけたった保存値は、開いたときに消す */
 const RELEASE_KEEP_MS = 60 * 60_000;
 
@@ -236,27 +238,65 @@ const player = new ChimePlayer(load<boolean>(SOUND_KEY) ?? false, () => {
   restartTick();
 });
 
+// 「マナーモードでも鳴らす」（iPhone・iPad だけ表示。shared/silent-mode.ts）
+const appleMobile = isAppleMobile();
+const silentMode = new SilentModeOverride();
+const silentInput = must<HTMLInputElement>('silent');
+let silentPref = appleMobile && (load<boolean>(SILENT_KEY) ?? false);
+must('silent-box').hidden = !appleMobile;
+silentInput.checked = silentPref;
+/** 時報音をONにしたとき、iPhone で「マナーモード中は鳴らない」ことを知らせる */
+let silentHint = false;
+let releaseTimer = 0;
+
+/** ボタン操作の中で呼ぶ。設定がオンで、音を鳴らすときだけ「再生」の扱いにする（音楽を止めることがあるため） */
+function applySilentMode(forTest = false) {
+  clearTimeout(releaseTimer);
+  if (silentPref && (player.enabled || forTest)) silentMode.engage();
+  else silentMode.release();
+}
+
 function renderSound() {
   const state = player.state;
   soundButton.textContent = state === 'blocked' ? ms.unlock : state === 'on' ? ms.on : ms.off;
   soundButton.setAttribute('aria-pressed', String(state === 'on'));
   soundButton.disabled = state === 'unsupported';
-  say(soundNote, state === 'blocked' ? ms.blocked : state === 'unsupported' ? ms.unsupported : '');
+  say(soundNote,
+    state === 'blocked' ? ms.blocked
+    : state === 'unsupported' ? ms.unsupported
+    : state === 'on' && silentHint && !silentPref ? ms.silentHint
+    : '');
 }
 
 soundButton.addEventListener('click', async () => {
   if (player.state === 'on') {
     player.setEnabled(false);
+    applySilentMode();
   } else {
     player.setEnabled(true);
+    silentHint = appleMobile;
+    applySilentMode(); // 音を出せる状態にする前に、扱いを切り替えておく
     await player.unlock();
   }
   save(SOUND_KEY, player.enabled);
+  renderSound();
 });
-must('sound-test').addEventListener('click', () => void player.test());
+must('sound-test').addEventListener('click', async () => {
+  applySilentMode(true);
+  await player.test();
+  // 時報音がOFFのまま試したときは、鳴り終わったら元の扱いに戻す
+  if (!player.enabled) releaseTimer = window.setTimeout(() => applySilentMode(), 5000);
+});
+silentInput.addEventListener('change', () => {
+  silentPref = silentInput.checked;
+  save(SILENT_KEY, silentPref);
+  applySilentMode();
+  renderSound();
+});
 
 // ブラウザが音を止めているときは、どこかを操作したついでに有効にする
 const unlockOnGesture = () => {
+  if (silentPref && player.enabled && silentMode.needsGesture) silentMode.engage();
   if (player.state === 'blocked') void player.unlock();
 };
 addEventListener('pointerdown', unlockOnGesture, { capture: true });

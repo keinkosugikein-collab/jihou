@@ -63,6 +63,7 @@
 .panel-body .row { justify-content: flex-start; }
 .panel-label { margin: 0; font-size: .85rem; color: var(--muted); }
 .panel-note { margin: 0; font-size: .8rem; color: var(--muted); }
+.panel-sub:not([hidden]) { display: grid; gap: 2px; }
 .cd-inputs { display: flex; flex-wrap: wrap; gap: 10px; }
 .cd-inputs label, .select, .cd-url { display: grid; gap: 2px; font-size: .85rem; color: var(--muted); }
 .cd-inputs input, .select select, .cd-url input {

@@ -97,6 +97,10 @@ const ticks = Array.from({ length: 60 }, (_, i) => i);
             {RELEASE_LEADS.map((lead) => <option value={lead} selected={lead === o.chime.release}>{s.releaseOptions[String(lead) as '0' | '3' | '10']}</option>)}
           </select>
         </label>
+        <div class="panel-sub" data-el="silent-box" hidden>
+          <label class="check"><input type="checkbox" data-el="silent" />{s.silent}</label>
+          <p class="panel-note">{s.silentNote}</p>
+        </div>
         <div class="row"><button type="button" class="btn btn-small" data-el="sound-test">{s.test}</button></div>
         <p class="panel-note">{s.note}</p>
       </div>
