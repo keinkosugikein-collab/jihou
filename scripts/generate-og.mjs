@@ -1,5 +1,7 @@
 // OGP画像とアイコンを作って public/ に書き出す。`npm run og` で実行し、できた画像はコミットする。
 // 文字はPCのフォントで描くので、日本語フォントのある環境で実行すること（ビルド時には実行しない）。
+// ふだんは、まだ無い画像だけを作る（公開済みの画像を変えないため）。作り直すときは `npm run og -- --force`。
+import { existsSync } from 'node:fs';
 import { mkdir, readFile, readdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -28,15 +30,31 @@ function art(cx, cy, r) {
     </g>`;
 }
 
+/** ポモドーロの絵：進み具合の輪と残り時間 */
+function pomodoroArt(cx, cy, r) {
+  const c = 2 * Math.PI * r;
+  return `<g transform="translate(${cx} ${cy})">
+      <circle r="${r + 26}" fill="#fff" stroke="#d8dde6" stroke-width="4"/>
+      <circle r="${r}" fill="none" stroke="#e8eef8" stroke-width="30"/>
+      <circle r="${r}" fill="none" stroke="${INK}" stroke-width="30" stroke-linecap="round"
+        stroke-dasharray="${(c * 0.72).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90)"/>
+      <text y="30" font-size="104" text-anchor="middle" font-family="${DIGITS}" font-weight="600" fill="${INK}">25:00</text>
+    </g>`;
+}
+
 /** 幅に収まる文字サイズ */
 const fitSize = (text, max, width) => Math.min(max, Math.floor(width / Array.from(text).length));
 
-function card(name, nameJa, label, text, badge) {
+function card(tool, name, nameJa, label, text, badge) {
+  const picture = tool === 'pomodoro'
+    ? `${pomodoroArt(930, 290, 170)}
+    <text x="930" y="580" font-size="44" text-anchor="middle" font-family="${FONT}" font-weight="bold" fill="#146c48">集中 → 休憩 → 集中</text>`
+    : `${art(930, 300, 200)}
+    <text x="930" y="580" font-size="54" text-anchor="middle" font-family="${DIGITS}" font-weight="600" fill="${INK}">10:00:00<tspan font-size="30" fill="${MUTED}">.0</tspan></text>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630">
     <rect width="1200" height="630" fill="#f6f7f9"/>
     <rect x="0" y="0" width="1200" height="14" fill="${INK}"/>
-    ${art(930, 300, 200)}
-    <text x="930" y="580" font-size="54" text-anchor="middle" font-family="${DIGITS}" font-weight="600" fill="${INK}">10:00:00<tspan font-size="30" fill="${MUTED}">.0</tspan></text>
+    ${picture}
     <g font-family="${FONT}" fill="${INK}">
       <text x="80" y="150" font-size="72" font-weight="bold" font-family="${DIGITS}">${escape(name)} <tspan font-size="40" font-family="${FONT}" fill="${MUTED}">${escape(nameJa)}</tspan></text>
       <text x="80" y="320" font-size="${fitSize(label, 76, 600)}" font-weight="bold">${escape(label)}</text>
@@ -48,24 +66,31 @@ function card(name, nameJa, label, text, badge) {
 }
 
 const root = fileURLToPath(new URL('../', import.meta.url));
+const force = process.argv.includes('--force');
 const readJson = async (path) => JSON.parse(await readFile(join(root, path), 'utf8'));
 
 for (const tool of await readdir(join(root, 'src/data/tools'))) {
   for (const file of await readdir(join(root, 'src/data/tools', tool))) {
     const lang = file.replace('.json', '');
-    const { pages } = await readJson(`src/data/tools/${tool}/${file}`);
+    const { pages, label } = await readJson(`src/data/tools/${tool}/${file}`);
     const { site } = await readJson(`src/i18n/${file}`);
+    let made = 0;
     for (const page of pages) {
       const out = join(root, 'public/og', lang, `${page.slug || 'top'}.png`);
+      if (existsSync(out) && !force) continue;
       await mkdir(dirname(out), { recursive: true });
-      await sharp(Buffer.from(card(site.name, site.nameJa, page.navLabel, page.ogText, site.ogBadge)))
+      await sharp(Buffer.from(card(tool, site.name, site.nameJa, pages.length === 1 ? label : page.navLabel, page.ogText, site.ogBadge)))
         .png({ palette: true })
         .toFile(out);
+      made++;
     }
-    console.log(`${tool}/${lang}: ${pages.length} images`);
+    console.log(`${tool}/${lang}: ${made} images（${pages.length - made} は作成済みのため変更なし）`);
   }
 }
-await sharp(await readFile(join(root, 'public/favicon.svg')), { density: 300 })
-  .resize(180, 180)
-  .png()
-  .toFile(join(root, 'public/apple-touch-icon.png'));
+const icon = join(root, 'public/apple-touch-icon.png');
+if (force || !existsSync(icon)) {
+  await sharp(await readFile(join(root, 'public/favicon.svg')), { density: 300 })
+    .resize(180, 180)
+    .png()
+    .toFile(icon);
+}

@@ -1,6 +1,6 @@
 # Jihou（時報）
 
-秒まで正確な無料の時報サイト。運営：MADOMADO。仕様は [docs/spec.md](docs/spec.md)。
+秒まで正確な無料の時報サイト。ポモドーロタイマー（/ja/pomodoro/）もあります。運営：MADOMADO。仕様は [docs/spec.md](docs/spec.md)（ポモドーロは最後の章）。
 
 Astro＋TypeScript の静的サイトと、時刻を返す小さな Cloudflare Workers の処理（`/api/time`）でできています。データベースはありません。作り方は Kurukuru（`..\kurukuru`）と同じです。
 
@@ -12,11 +12,11 @@ Node.js 22.23.4 以上が必要です。
 | --- | --- |
 | `npm install` | 依存パッケージを入れる |
 | `npm run dev` | 開発サーバー（http://localhost:4321/ja/）。`/api/time` も動く |
-| `npm test` | 時刻の補正・秒読み・時報音・Worker・ページデータのテスト |
+| `npm test` | 時刻の補正・秒読み・時報音・Worker・ポモドーロの時間の計算と記録・ページデータのテスト |
 | `npm run check` | 型チェック |
 | `npm run build` | `dist/` に出力し、ページの登録漏れを確認する |
 | `npm run preview` | ビルド結果を本番と同じ形（wrangler dev：静的ファイル＋Worker）で確認（http://localhost:8787/ja/） |
-| `npm run og` | OGP画像とアイコンを作り直す |
+| `npm run og` | まだ無いOGP画像とアイコンを作る（公開済みの画像は変えない。すべて作り直すときは `npm run og -- --force`） |
 | `node scripts/verify-time.ts <URL>` | 時刻の精度を測る（下の「時刻の精度の確認結果」） |
 
 開発中だけ、URLに `?skew=5000` を付けると「端末の時計が5秒進んでいる」状態をまねられます（PCの時計を変えずに補正を確かめるため。本番のビルドには入りません）。
@@ -27,6 +27,7 @@ Node.js 22.23.4 以上が必要です。
 | --- | --- |
 | `worker/index.ts` | Cloudflare Workers の入口。`/api/time` でサーバーの時刻（ミリ秒）を返す。ほかは静的ファイル |
 | `src/tools/clock/` | 時計の画面（`Clock.astro`）と動き（`app.ts`）、見た目（`clock.css`） |
+| `src/tools/pomodoro/` | ポモドーロの画面（`Pomodoro.astro`）と動き（`app.ts`）、時間の計算（`engine.ts`）、記録（`log.ts`）、終わりの音と環境音（`sound.ts`）、見た目（`pomodoro.css`） |
 | `src/shared/` | 共通部品。時刻の計算 `time-sync.ts`・問い合わせ `sync-client.ts`、日本時間 `jst.ts`、秒読み `countdown.ts`、時報音の予定 `chime.ts`・音 `sound.ts`、全画面、画面を消さない、保存、広告枠 |
 | `src/layouts/` | ヘッダー・フッター（`Base.astro`）、ツールページの並び（`ToolLayout.astro`） |
 | `src/data/` | ページの一覧と内容。sitemap・言語版リンク・ヘッダーのメニュー・ページ間リンクはここから作る |
@@ -46,11 +47,14 @@ Node.js 22.23.4 以上が必要です。
 | 時報音の高さ・長さ | `src/shared/sound.ts` の `TONES` |
 | 測り直しの間隔・回数 | `src/shared/sync-client.ts` |
 | 広告枠 | `src/shared/AdSlot.astro`、置き場所は `src/layouts/ToolLayout.astro`、高さは `src/styles/global.css` の `.ad-*` |
+| ポモドーロのタイトル・説明文・使い方・FAQ・「ポモドーロ・テクニックとは」 | `src/data/tools/pomodoro/ja.json` |
+| ポモドーロの初期の時間・変えられる範囲 | `src/tools/pomodoro/engine.ts` の `DEFAULT_SETTINGS`・`LIMITS` |
+| ポモドーロの終わりの音・環境音 | `src/tools/pomodoro/sound.ts` の `alarmNotes`・`noiseSamples` |
 
 - 用途ページを増やすときは `src/data/tools/clock/ja.json` の `pages` に1件足して `npm run og` を実行し、できた画像も一緒にコミットします。ページの並びを確認するテスト（`tests/data.test.ts`）も直してください。
 - 登録し忘れ（`src/pages/` にファイルを作ったのに `src/data/` に無い、OGP画像が無い）があると `npm run build` が失敗します。
 - OGP画像はPCの日本語フォントで描くため、Cloudflare 上のビルドでは作りません。
-- ストップウォッチなど別のツールを足すときは、Kurukuru の README「抽選ツールを足すとき」と同じ手順です（`src/data/tools/<名前>/ja.json`、`src/tools/<名前>/`、`src/pages/[lang]/<名前>/index.astro`）。
+- 別のツールを足すときは、`src/data/tools/<名前>/ja.json`（ページの内容）と `src/tools/<名前>/`（画面と動き）を作り、`src/pages/[lang]/[...slug].astro` にその部品を1行足します。ヘッダーのメニュー・sitemap・「ほかのツール」のリンクは自動で増えます。ポモドーロがその例です。
 
 ## 時刻の仕組み
 

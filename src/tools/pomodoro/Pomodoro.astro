@@ -1,0 +1,134 @@
+---
+// ポモドーロタイマー。時間の計算は engine.ts、音は sound.ts、記録は log.ts、画面の動きは app.ts。
+// 全画面にする範囲は data-fullscreen-root、全画面中に隠す部分は data-hide-in-full（輪・残り時間・ボタンだけ残す）。
+// 広告はこの部品の中には置かない（開始・一時停止ボタンの近くに置かないため。ToolLayout 側で説明の中にだけ置く）。
+import type { Messages } from '../../i18n';
+import type { PomodoroConfig } from './types';
+import { ALARM_KINDS, NOISE_KINDS } from './sound';
+import { DEFAULT_SETTINGS, LIMITS, formatRemaining } from './engine';
+import '../../shared/tool.css';
+import './pomodoro.css';
+
+interface Props {
+  t: Messages;
+}
+const { t } = Astro.props;
+const p = t.pomodoro;
+const config: PomodoroConfig = {
+  messages: { pomodoro: t.pomodoro, sound: t.sound, wake: t.wake, common: t.common },
+};
+const d = DEFAULT_SETTINGS;
+const R = 88;
+const C = 2 * Math.PI * R;
+const fields = [
+  ['focus', p.settings.focus],
+  ['short', p.settings.short],
+  ['long', p.settings.long],
+  ['every', p.settings.every],
+] as const;
+---
+<section class="pomo" data-pomodoro={JSON.stringify(config)} data-fullscreen-root data-phase="focus" data-status="idle" aria-label={p.label}>
+  <p class="pomo-phases" data-hide-in-full>
+    <span data-tab="focus" class="is-current">{p.phases.focus}</span>
+    <span data-tab="short">{p.phases.short}</span>
+    <span data-tab="long">{p.phases.long}</span>
+  </p>
+  <div class="pomo-ring">
+    <svg viewBox="0 0 200 200" aria-hidden="true">
+      <circle class="pomo-track" cx="100" cy="100" r={R} />
+      <circle class="pomo-bar" data-el="bar" cx="100" cy="100" r={R} stroke-dasharray={C.toFixed(2)} stroke-dashoffset="0" transform="rotate(-90 100 100)" />
+    </svg>
+    <div class="pomo-center">
+      <p class="pomo-time" role="timer" data-el="time">{formatRemaining(d.focus * 60_000)}</p>
+      <p class="pomo-round" data-el="round">{p.round.replace('{n}', '1').replace('{every}', String(d.every))}</p>
+    </div>
+  </div>
+
+  <div class="row pomo-main">
+    <button type="button" class="btn btn-primary pomo-start" data-el="start">{p.start}</button>
+  </div>
+  <div class="row pomo-sub">
+    <button type="button" class="btn" data-el="reset">{p.reset}</button>
+    <button type="button" class="btn" data-el="skip">{p.skip}</button>
+    <button type="button" class="btn" data-el="fullscreen">{t.common.fullscreen}</button>
+  </div>
+  <p class="pomo-message" data-el="message" role="status" hidden></p>
+
+  <div class="pomo-more" data-hide-in-full>
+    <label class="pomo-task">{p.task}<input type="text" data-el="task" maxlength="60" placeholder={p.taskPlaceholder} autocomplete="off" /></label>
+    <p class="pomo-summary" data-el="summary">&nbsp;</p>
+
+    <div class="row pomo-controls">
+      <button type="button" class="btn" data-el="alarm" aria-pressed="true">{p.alarm.on}</button>
+      <button type="button" class="btn" data-el="noise" aria-pressed="false">{p.noiseOff}</button>
+      <button type="button" class="btn" data-el="notify" aria-pressed="false" hidden>{p.notify.off}</button>
+      <button type="button" class="btn" data-el="wake" aria-pressed="false">{t.wake.off}</button>
+    </div>
+    <p class="pomo-note" data-el="sound-note" role="status" hidden></p>
+    <p class="pomo-note" data-el="notify-note" role="status" hidden></p>
+    <p class="pomo-note" data-el="wake-note" role="status" hidden></p>
+
+    <div class="pomo-panels">
+      <details class="panel">
+        <summary>{p.settings.heading}</summary>
+        <div class="panel-body">
+          <div class="pomo-fields">
+            {fields.map(([key, label]) => (
+              <label>{label}<input type="number" inputmode="numeric" data-setting={key} min={LIMITS[key][0]} max={LIMITS[key][1]} step="1" value={d[key]} /></label>
+            ))}
+          </div>
+          <label class="check"><input type="checkbox" data-el="auto" checked={d.auto} />{p.settings.auto}</label>
+          <p class="panel-note">{p.settings.note}</p>
+          <div class="row"><button type="button" class="btn btn-small" data-el="share">{p.settings.share}</button></div>
+          <label class="pomo-url" data-el="url-box" hidden>{p.settings.shareUrlLabel}<input type="text" readonly data-el="url" /></label>
+          <p class="panel-note" data-el="settings-message" role="status" hidden></p>
+        </div>
+      </details>
+
+      <details class="panel">
+        <summary>{p.sound.heading}</summary>
+        <div class="panel-body">
+          <label class="select">{p.sound.kind}
+            <select data-el="alarm-kind">
+              {ALARM_KINDS.map((kind) => <option value={kind}>{p.sound.kinds[kind]}</option>)}
+            </select>
+          </label>
+          <label class="range">{p.sound.volume}<input type="range" min="0" max="100" step="5" value="70" data-el="alarm-volume" /></label>
+          <div class="panel-sub" data-el="silent-box" hidden>
+            <label class="check"><input type="checkbox" data-el="silent" />{t.sound.silent}</label>
+            <p class="panel-note">{t.sound.silentNote}</p>
+          </div>
+          <div class="row"><button type="button" class="btn btn-small" data-el="alarm-test">{p.sound.test}</button></div>
+          <p class="panel-note">{p.sound.note}</p>
+        </div>
+      </details>
+
+      <details class="panel">
+        <summary>{p.noise.heading}</summary>
+        <div class="panel-body">
+          <label class="select">{p.noise.kind}
+            <select data-el="noise-kind">
+              {NOISE_KINDS.filter((k) => k !== 'off').map((kind) => <option value={kind}>{p.noise.kinds[kind as 'white' | 'brown']}</option>)}
+            </select>
+          </label>
+          <label class="range">{p.noise.volume}<input type="range" min="0" max="100" step="5" value="40" data-el="noise-volume" /></label>
+          <p class="panel-note">{p.noise.note}</p>
+        </div>
+      </details>
+
+      <details class="panel">
+        <summary>{p.log.heading}</summary>
+        <div class="panel-body">
+          <div class="row"><button type="button" class="btn btn-small" data-el="clear-log">{p.log.clear}</button></div>
+          <p class="panel-note" data-el="log-message" role="status" hidden></p>
+          <p class="panel-note">{p.log.note}</p>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+<noscript><p class="pomo-noscript">{p.noscript}</p></noscript>
+
+<script>
+  import './app.ts';
+</script>

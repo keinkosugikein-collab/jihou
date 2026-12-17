@@ -3,7 +3,7 @@
 import Base from '../../layouts/Base.astro';
 import { getLegalPages, type LegalPage } from '../../data';
 import { getMessages, languages } from '../../i18n';
-import { CONTACT_EMAIL, POLICY_DATE } from '../../config';
+import { CONTACT_EMAIL, POLICY_DATE, POLICY_REVISED } from '../../config';
 
 export function getStaticPaths() {
   return languages.flatMap((lang) =>
@@ -32,5 +32,6 @@ const parts = (text: string) => text.split(/(https:\/\/[A-Za-z0-9./_-]+)/);
       </section>
     ))}
     {page.slug === 'privacy' && POLICY_DATE && <p>{t.legal.established.replace('{date}', POLICY_DATE)}</p>}
+    {page.slug === 'privacy' && POLICY_REVISED && <p>{t.legal.revised.replace('{date}', POLICY_REVISED)}</p>}
   </article>
 </Base>

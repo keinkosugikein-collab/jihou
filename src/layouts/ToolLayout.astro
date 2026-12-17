@@ -96,7 +96,9 @@ const jsonLd = [
     <nav aria-labelledby="other-tools">
       <h2 id="other-tools">{t.page.otherTools}</h2>
       <ul class="links">
-        {otherTools.map((x) => <li><a href={pagePath(lang, x.pages[0]!.slug)}>{x.label}</a></li>)}
+        {otherTools.flatMap((x) => x.pages.length === 1
+          ? [<li><a href={pagePath(lang, x.pages[0]!.slug)}>{x.label}</a></li>]
+          : x.pages.map((p) => <li><a href={pagePath(lang, p.slug)}>{p.navLabel}</a></li>))}
       </ul>
     </nav>
   )}

@@ -45,8 +45,13 @@ for (const lang of langs) {
     }
   });
 
+  test(`${lang}: ポモドーロは1ページ（言葉だけ変えた別ページは作らない）`, () => {
+    const slugs = read(`src/data/tools/pomodoro/${lang}.json`).pages.map((p: { slug: string }) => p.slug);
+    assert.deepEqual(slugs, ['pomodoro']);
+  });
+
   test(`${lang}: 時計の初期設定がそろっている`, () => {
-    for (const p of pages) {
+    for (const p of read(`src/data/tools/clock/${lang}.json`).pages) {
       const c = p.clock;
       assert.equal(typeof c.countdownOpen, 'boolean', p.slug);
       assert.equal(typeof c.chime.minute, 'boolean', p.slug);
