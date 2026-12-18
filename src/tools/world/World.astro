@@ -1,0 +1,80 @@
+---
+// 世界時計。計算は zone.ts、都市の一覧は cities.json / cities.ts、画面の動きは app.ts。
+// 全画面にする範囲は data-fullscreen-root、全画面中に隠す部分は data-hide-in-full（都市の時刻と全画面ボタンだけ残す）。
+// 広告はこの部品の中には置かない（時刻の一覧とスライダーの近くに置かないため。ToolLayout 側で説明の中にだけ置く）。
+import type { Messages } from '../../i18n';
+import type { WorldConfig } from './types';
+import { DEFAULT_CITY_IDS, cityById } from './cities';
+import '../../shared/tool.css';
+import './world.css';
+
+interface Props {
+  t: Messages;
+}
+const { t } = Astro.props;
+const w = t.world;
+const config: WorldConfig = {
+  messages: { world: t.world, wake: t.wake, common: t.common, status: t.clock.status, device: t.clock.device },
+};
+/** 最初の8都市は、時刻の欄を空けた形でHTMLに入れておく（JavaScript が動いたときに表示がずれないように）。形は app.ts の buildList と同じ */
+const initial = DEFAULT_CITY_IDS.map((id) => cityById(id)!);
+/** スライダー：15分きざみで48時間先まで */
+const SLIDER_STEPS = 48 * 4;
+---
+<section class="world" data-world={JSON.stringify(config)} data-fullscreen-root data-mode="live" aria-label={w.label}>
+  <div class="world-sync" data-hide-in-full>
+    <p class="world-status" data-el="status" data-state="syncing">{t.clock.status.syncing}</p>
+    <p class="world-device" data-el="device">{t.clock.device.unknown}</p>
+  </div>
+  <p class="world-when" data-el="when" hidden></p>
+  <ul class="world-list" data-el="list" aria-label={w.list}>
+    {initial.map((city) => (
+      <li class="world-city">
+        <p class="world-name"><span class="world-sun" aria-hidden="true"></span><b>{city.ja}</b><span class="world-country">{city.country}</span></p>
+        <p class="world-time"><span class="world-hm">--:--</span><span class="world-sec">:--</span></p>
+        <p class="world-meta"><span class="world-date">&nbsp;</span></p>
+      </li>
+    ))}
+  </ul>
+  <p class="world-empty" data-el="empty" hidden>{w.empty}</p>
+  <noscript><p class="world-noscript">{w.noscript}</p></noscript>
+
+  <div class="world-slider" data-hide-in-full>
+    <label class="world-slider-label" for="world-slider">{w.slider.label}</label>
+    <div class="world-slider-row">
+      <input id="world-slider" data-el="slider" type="range" min="0" max={SLIDER_STEPS} step="1" value="0" aria-describedby="world-slider-text" />
+      <button type="button" class="btn btn-small" data-el="now" hidden>{w.slider.now}</button>
+    </div>
+    <p class="world-slider-text" id="world-slider-text" data-el="slider-text">{w.slider.live}</p>
+    <p class="world-slider-note" data-el="slider-note" hidden>{w.slider.holidayNote}</p>
+  </div>
+
+  <div class="row world-controls">
+    <button type="button" class="btn" data-el="add" aria-expanded="false" data-hide-in-full>{w.add}</button>
+    <button type="button" class="btn" data-el="edit" aria-pressed="false" data-hide-in-full>{w.edit}</button>
+    <button type="button" class="btn" data-el="fullscreen">{t.common.fullscreen}</button>
+    <button type="button" class="btn" data-el="wake" aria-pressed="false" data-hide-in-full>{t.wake.off}</button>
+  </div>
+  <p class="world-message" data-el="message" role="status" data-hide-in-full hidden></p>
+  <p class="world-message" data-el="wake-note" role="status" data-hide-in-full hidden></p>
+
+  <div class="world-add" data-el="add-box" data-hide-in-full hidden>
+    <label class="world-search">
+      <span>{w.search}</span>
+      <input type="search" data-el="search" autocomplete="off" placeholder={w.searchPlaceholder} aria-controls="world-results" />
+    </label>
+    <ul class="world-results" id="world-results" data-el="results" aria-label={w.results}></ul>
+  </div>
+
+  <div class="world-tools" data-hide-in-full>
+    <div class="row">
+      <button type="button" class="btn btn-small" data-el="share">{w.share}</button>
+      <button type="button" class="btn btn-small" data-el="reset" hidden>{w.reset}</button>
+    </div>
+    <p class="world-url" data-el="url-box" hidden><input type="text" readonly data-el="url" aria-label={w.share} /></p>
+    <p class="world-note">{w.note}</p>
+  </div>
+</section>
+<script>
+  import './app.ts';
+</script>

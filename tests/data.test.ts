@@ -50,6 +50,11 @@ for (const lang of langs) {
     assert.deepEqual(slugs, ['pomodoro']);
   });
 
+  test(`${lang}: 世界時計は1ページ（都市ごとのページは作らない）`, () => {
+    const slugs = read(`src/data/tools/world/${lang}.json`).pages.map((p: { slug: string }) => p.slug);
+    assert.deepEqual(slugs, ['world']);
+  });
+
   test(`${lang}: 時計の初期設定がそろっている`, () => {
     for (const p of read(`src/data/tools/clock/${lang}.json`).pages) {
       const c = p.clock;

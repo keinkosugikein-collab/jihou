@@ -1,0 +1,101 @@
+/* 世界時計。狭い画面は都市ごとに1行、PC（800px以上）と全画面ではタイル状に並べる */
+.world { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 10px 12px 14px; }
+.world-sync { text-align: center; margin-bottom: 4px; }
+.world-status, .world-device { margin: 0; font-size: .82rem; line-height: 1.6; color: var(--muted); }
+.world-status::before { content: ""; display: inline-block; width: .6em; height: .6em; border-radius: 50%; margin-right: .45em; background: #9aa3b5; vertical-align: .05em; }
+.world-status[data-state="ok"]::before { background: #1f8a4c; }
+.world-status[data-state="rough"]::before, .world-status[data-state="stale"]::before, .world-status[data-state="none"]::before { background: #c27a00; }
+.world-status[data-state="stale"], .world-status[data-state="none"], .world-status[data-state="rough"] { color: var(--warn); }
+.world-when { margin: 6px 0; padding: 6px 10px; border-radius: 8px; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: .92rem; text-align: center; }
+
+.world-list { list-style: none; margin: 0; padding: 0; }
+.world-city {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name time" "meta meta" "edit edit";
+  column-gap: 8px; padding: 9px 2px; border-top: 1px solid var(--line);
+}
+.world-city:first-child { border-top: 0; }
+.world-city p { margin: 0; }
+.world-name { grid-area: name; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; min-width: 0; line-height: 1.4; }
+.world-name b { font-size: 1.05rem; overflow-wrap: anywhere; }
+.world-country { font-size: .78rem; color: var(--muted); }
+.world-time {
+  grid-area: time; align-self: center; text-align: right; white-space: nowrap; line-height: 1.1;
+  font-family: var(--digits); font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; font-weight: 600; font-size: 1.9rem; color: var(--ink);
+}
+.world-sec { font-size: .72em; color: var(--muted); }
+.is-unsupported .world-time { font-family: var(--font); font-size: .85rem; font-weight: 400; white-space: normal; color: var(--warn); }
+.world-meta { grid-area: meta; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: .8rem; color: var(--muted); line-height: 1.6; }
+.world-diff { color: var(--ink); font-weight: 700; }
+.world-tag { display: inline-block; padding: 0 8px; border-radius: 999px; font-size: .74rem; line-height: 1.7; background: var(--accent-soft); color: var(--accent); }
+.world-tag-day, .world-tag-next { background: #fff2df; color: var(--warn); }
+.world-tag-mark { background: #e3f3ea; color: #146c48; font-weight: 700; }
+.world-tag-mark[data-kind="holiday"] { background: #fdeaea; color: #a3271f; }
+.world-edit { grid-area: edit; display: flex; gap: 6px; justify-content: flex-end; margin-top: 6px !important; }
+.world-edit .btn { min-width: 44px; }
+
+/* 昼は太陽、夜は月（絵だけ。読み上げは隣の「昼」「夜」） */
+.world-sun { display: inline-block; flex: none; width: .72em; height: .72em; border-radius: 50%; align-self: center; background: #f0a020; }
+.world-city:not([data-day]) .world-sun { visibility: hidden; }
+.world-city[data-day="false"] .world-sun { background: transparent; box-shadow: inset .22em -.06em 0 0 #5d6b8f; transform: rotate(-20deg); }
+
+.world-empty, .world-noscript { text-align: center; color: var(--muted); margin: 12px 0; }
+
+/* スライダー */
+.world-slider { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.world-slider-label { display: block; font-weight: 700; font-size: .92rem; }
+.world-slider-row { display: flex; align-items: center; gap: 10px; }
+.world-slider-row input { flex: 1; min-width: 0; min-height: 44px; accent-color: var(--accent); }
+.world-slider-text { margin: 0; font-size: .85rem; color: var(--muted); }
+.world[data-mode="pinned"] .world-slider-text { color: var(--accent); font-weight: 700; }
+.world-slider-note { margin: 2px 0 0; font-size: .78rem; color: var(--muted); }
+
+.world-controls { margin-top: 12px; }
+.world-message { margin: 8px 0 0; text-align: center; font-size: .88rem; color: var(--warn); font-weight: 700; }
+
+/* 都市の追加 */
+.world-add { margin-top: 10px; }
+.world-search { display: grid; gap: 2px; font-size: .85rem; color: var(--muted); max-width: 480px; margin: 0 auto; }
+.world-search input { font: inherit; font-size: 1rem; color: var(--ink); min-height: 44px; padding: 4px 10px; border: 1px solid #b9c1cf; border-radius: 8px; background: #fff; width: 100%; }
+.world-results { list-style: none; margin: 6px auto 0; padding: 0; max-width: 480px; display: grid; gap: 4px; }
+.world-result {
+  width: 100%; min-height: 44px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; text-align: left; cursor: pointer;
+  font: inherit; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px;
+}
+.world-result:hover { border-color: var(--accent); }
+.world-result span { font-size: .8rem; color: var(--muted); }
+.world-result[aria-pressed="true"] { background: var(--accent-soft); }
+
+.world-tools { margin-top: 12px; }
+.world-url { margin: 8px auto 0; max-width: 560px; }
+.world-url input { width: 100%; font: inherit; font-size: .9rem; padding: 6px 10px; border: 1px solid #b9c1cf; border-radius: 8px; }
+.world-note { margin: 10px 0 0; font-size: .78rem; color: var(--muted); text-align: center; }
+
+/* PC：タイル状に並べる */
+@media (min-width: 800px) {
+  .world { padding: 14px 18px 18px; }
+  .world-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+  .world-city {
+    grid-template-columns: minmax(0, 1fr); grid-template-areas: "name" "time" "meta" "edit";
+    border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px;
+  }
+  .world-city:first-child { border-top: 1px solid var(--line); }
+  .world-time { text-align: left; font-size: 2.3rem; margin: 2px 0 !important; }
+  .world-edit { justify-content: flex-start; }
+}
+
+/* 全画面：事務所のモニターに映す使い方。文字を大きくし、操作は全画面の終了ボタンだけ */
+html .world.is-full { justify-content: center; padding: 2vh 2vw; }
+html .world.is-full .world-list {
+  width: 100%; display: grid; gap: 1.2vw;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+}
+html .world.is-full .world-city {
+  grid-template-columns: minmax(0, 1fr); grid-template-areas: "name" "time" "meta";
+  border: 1px solid var(--line); border-radius: 14px; padding: 1.2vh 1.4vw; background: var(--card);
+}
+html .world.is-full .world-name b { font-size: clamp(1.1rem, 2.2vw, 2rem); }
+html .world.is-full .world-country { font-size: clamp(.8rem, 1.2vw, 1.1rem); }
+html .world.is-full .world-time { text-align: left; font-size: clamp(2.4rem, 5.4vw, 5.2rem); }
+html .world.is-full .world-meta { font-size: clamp(.8rem, 1.3vw, 1.2rem); }
+html .world.is-full .world-edit { display: none; }
+html .world.is-full .world-controls { margin-top: 1.5vh; }

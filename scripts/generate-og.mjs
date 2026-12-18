@@ -42,11 +42,33 @@ function pomodoroArt(cx, cy, r) {
     </g>`;
 }
 
+/** 世界時計の絵：地球（経線・緯線）と、昼の側の影 */
+function worldArt(cx, cy, r) {
+  const meridians = [0.35, 0.72].map((k) => `<ellipse rx="${(r * k).toFixed(1)}" ry="${r}" fill="none" stroke="${ACCENT}" stroke-width="5"/>`).join('');
+  const parallels = [-0.5, 0, 0.5].map((k) => {
+    const y = r * k;
+    const half = Math.sqrt(r * r - y * y);
+    return `<line x1="${(-half).toFixed(1)}" y1="${y}" x2="${half.toFixed(1)}" y2="${y}" stroke="${ACCENT}" stroke-width="5"/>`;
+  }).join('');
+  return `<g transform="translate(${cx} ${cy})">
+      <circle r="${r}" fill="#e8eef8"/>
+      <path d="M 0 ${-r} A ${r} ${r} 0 0 1 0 ${r} A ${r * 0.35} ${r} 0 0 0 0 ${-r} Z" fill="#c9d6ea"/>
+      ${meridians}<line x1="0" y1="${-r}" x2="0" y2="${r}" stroke="${ACCENT}" stroke-width="5"/>${parallels}
+      <circle r="${r}" fill="none" stroke="${INK}" stroke-width="10"/>
+    </g>`;
+}
+
 /** 幅に収まる文字サイズ */
 const fitSize = (text, max, width) => Math.min(max, Math.floor(width / Array.from(text).length));
 
 function card(tool, name, nameJa, label, text, badge) {
-  const picture = tool === 'pomodoro'
+  const picture = tool === 'world'
+    ? `${worldArt(930, 280, 180)}
+    <g text-anchor="middle" fill="${INK}">${[['東京', '22:00'], ['ロンドン', '13:00'], ['NY', '8:00']].map(([city, time], i) => `
+      <text x="${780 + i * 150}" y="535" font-size="28" font-family="${FONT}" fill="${MUTED}">${city}</text>
+      <text x="${780 + i * 150}" y="590" font-size="46" font-family="${DIGITS}" font-weight="600">${time}</text>`).join('')}
+    </g>`
+    : tool === 'pomodoro'
     ? `${pomodoroArt(930, 290, 170)}
     <text x="930" y="580" font-size="44" text-anchor="middle" font-family="${FONT}" font-weight="bold" fill="#146c48">集中 → 休憩 → 集中</text>`
     : `${art(930, 300, 200)}

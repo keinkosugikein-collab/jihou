@@ -1,6 +1,6 @@
 # Jihou（時報）
 
-秒まで正確な無料の時報サイト。ポモドーロタイマー（/ja/pomodoro/）もあります。運営：MADOMADO。仕様は [docs/spec.md](docs/spec.md)（ポモドーロは最後の章）。
+秒まで正確な無料の時報サイト。ポモドーロタイマー（/ja/pomodoro/）と世界時計（/ja/world/）もあります。運営：MADOMADO。仕様は [docs/spec.md](docs/spec.md)（ポモドーロ・世界時計は後ろの章）。
 
 Astro＋TypeScript の静的サイトと、時刻を返す小さな Cloudflare Workers の処理（`/api/time`）でできています。データベースはありません。作り方は Kurukuru（`..\kurukuru`）と同じです。
 
@@ -12,7 +12,7 @@ Node.js 22.23.4 以上が必要です。
 | --- | --- |
 | `npm install` | 依存パッケージを入れる |
 | `npm run dev` | 開発サーバー（http://localhost:4321/ja/）。`/api/time` も動く |
-| `npm test` | 時刻の補正・秒読み・時報音・Worker・ポモドーロの時間の計算と記録・ページデータのテスト |
+| `npm test` | 時刻の補正・秒読み・時報音・Worker・ポモドーロの時間の計算と記録・世界時計の時差とサマータイム・都市の一覧・ページデータのテスト |
 | `npm run check` | 型チェック |
 | `npm run build` | `dist/` に出力し、ページの登録漏れを確認する |
 | `npm run preview` | ビルド結果を本番と同じ形（wrangler dev：静的ファイル＋Worker）で確認（http://localhost:8787/ja/） |
@@ -28,6 +28,7 @@ Node.js 22.23.4 以上が必要です。
 | `worker/index.ts` | Cloudflare Workers の入口。`/api/time` でサーバーの時刻（ミリ秒）を返す。ほかは静的ファイル |
 | `src/tools/clock/` | 時計の画面（`Clock.astro`）と動き（`app.ts`）、見た目（`clock.css`） |
 | `src/tools/pomodoro/` | ポモドーロの画面（`Pomodoro.astro`）と動き（`app.ts`）、時間の計算（`engine.ts`）、記録（`log.ts`）、終わりの音と環境音（`sound.ts`）、見た目（`pomodoro.css`） |
+| `src/tools/world/` | 世界時計の画面（`World.astro`）と動き（`app.ts`）、時差とサマータイムの計算（`zone.ts`）、都市の一覧（`cities.json`）と検索・共有URL（`cities.ts`）、見た目（`world.css`） |
 | `src/shared/` | 共通部品。時刻の計算 `time-sync.ts`・問い合わせ `sync-client.ts`、日本時間 `jst.ts`、秒読み `countdown.ts`、時報音の予定 `chime.ts`・音 `sound.ts`、全画面、画面を消さない、保存、広告枠 |
 | `src/layouts/` | ヘッダー・フッター（`Base.astro`）、ツールページの並び（`ToolLayout.astro`） |
 | `src/data/` | ページの一覧と内容。sitemap・言語版リンク・ヘッダーのメニュー・ページ間リンクはここから作る |
@@ -50,6 +51,9 @@ Node.js 22.23.4 以上が必要です。
 | ポモドーロのタイトル・説明文・使い方・FAQ・「ポモドーロ・テクニックとは」 | `src/data/tools/pomodoro/ja.json` |
 | ポモドーロの初期の時間・変えられる範囲 | `src/tools/pomodoro/engine.ts` の `DEFAULT_SETTINGS`・`LIMITS` |
 | ポモドーロの終わりの音・環境音 | `src/tools/pomodoro/sound.ts` の `alarmNotes`・`noiseSamples` |
+| 世界時計のタイトル・説明文・使い方・FAQ・「時差とサマータイム」 | `src/data/tools/world/ja.json` |
+| 世界時計の都市（追加・名前・読み） | `src/tools/world/cities.json`（1行1都市。`tz` は IANA のタイムゾーン名。足したら `npm test` で使える名前か確かめる） |
+| 世界時計の最初の8都市・最大の都市数 | `src/tools/world/cities.ts` の `DEFAULT_CITY_IDS`・`MAX_CITIES` |
 
 - 用途ページを増やすときは `src/data/tools/clock/ja.json` の `pages` に1件足して `npm run og` を実行し、できた画像も一緒にコミットします。ページの並びを確認するテスト（`tests/data.test.ts`）も直してください。
 - 登録し忘れ（`src/pages/` にファイルを作ったのに `src/data/` に無い、OGP画像が無い）があると `npm run build` が失敗します。
@@ -203,9 +207,10 @@ Node.js の版は `.nvmrc`（22.23.4）です。ビルドで違う版が使わ�
 | `/ja/117/` | 92〜100 | 100 | 100 | 100 | 0.7〜1.0秒 | 0.007 |
 | `/ja/privacy/` | 100 | 100 | 100 | 100 | 0.8秒 | 0 |
 | `/ja/pomodoro/`（2026-12-17） | 100 | 100 | 100 | 100 | 0.8〜0.9秒 | 0.003〜0.004 |
+| `/ja/world/`（2026-12-18） | 96〜100 | 100 | 100 | 100 | 0.6〜1.0秒 | 0 |
 
 - 性能の点数は測るPCの負荷で揺れます（`/ja/117/` は4回の計測で92・100・100・99）。
-- 幅360pxで全7ページを確認し、横にはみ出す要素はありませんでした（2026-12-17 にポモドーロのページも確認。設定の欄をすべて開いた状態でもはみ出しなし）。
+- 幅360pxで全7ページを確認し、横にはみ出す要素はありませんでした（2026-12-17 にポモドーロのページも確認。設定の欄をすべて開いた状態でもはみ出しなし。2026-12-18 に世界時計も確認。都市の追加と並べ替えを開いた状態でもはみ出しなし）。
 - 公開後は本番URLで [PageSpeed Insights](https://pagespeed.web.dev/) を使って確認し直してください。広告を入れると点数は下がります。
 
 ## 長時間開いたときの負荷
