@@ -1,0 +1,8 @@
+---
+// 文章の中の https:// で始まるURLをリンクにする
+interface Props {
+  text: string;
+}
+const parts = Astro.props.text.split(/(https:\/\/[A-Za-z0-9./_-]+)/);
+---
+{parts.map((part, i) => (i % 2 ? <a href={part} rel="noopener">{part}</a> : part))}

@@ -3,6 +3,7 @@ import { getMessages, languages, defaultLanguage } from '../i18n';
 import { getLegalPages, getSlugs, getTools, ogImagePath, pagePath } from '../data';
 import AdSlot from '../shared/AdSlot.astro';
 import '../styles/global.css';
+import { ADSENSE_CLIENT } from '../config';
 
 interface Props {
   lang: string;
@@ -47,6 +48,7 @@ const navPages = getTools(lang).flatMap((tool) => tool.pages);
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#f6f7f9" />
+    {ADSENSE_CLIENT && <meta name="google-adsense-account" content={ADSENSE_CLIENT} />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     {jsonLd.map((data) => (

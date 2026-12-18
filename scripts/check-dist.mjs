@@ -2,6 +2,7 @@
 // - sitemap に載っているページが実際に出力されている
 // - 出力されたページが sitemap に載っている（src/data に登録し忘れていない）
 // - 各ページの OGP 画像がある
+// - すべての HTML にアドセンスの確認用メタタグがあり、ads.txt がある
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -25,6 +26,19 @@ for (const path of built) {
   if (!image || !existsSync(join(dist, new URL(image).pathname))) {
     problems.push(`OGP画像がない（npm run og を実行）: ${path}`);
   }
+}
+
+const adsense = readFileSync(new URL('../src/config.ts', import.meta.url), 'utf8').match(/ADSENSE_CLIENT = '([^']*)'/)?.[1];
+if (adsense) {
+  const htmlFiles = readdirSync(dist, { recursive: true })
+    .map((file) => relative(dist, join(dist, file)).split(sep).join('/'))
+    .filter((file) => file.endsWith('.html'));
+  for (const file of htmlFiles) {
+    if (!readFileSync(join(dist, file), 'utf8').includes(`<meta name="google-adsense-account" content="${adsense}">`)) {
+      problems.push(`アドセンスの確認用メタタグがない: ${file}`);
+    }
+  }
+  if (!existsSync(join(dist, 'ads.txt'))) problems.push('ads.txt がない');
 }
 
 if (problems.length) {

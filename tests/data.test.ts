@@ -77,7 +77,30 @@ for (const lang of langs) {
     assert.match(JSON.stringify(legal.find((p: any) => p.slug === 'about')), /保証しません/);
   });
 
+  test(`${lang}: プライバシーポリシーに広告と外部送信の説明がある`, () => {
+    const privacy = legal.find((p: any) => p.slug === 'privacy');
+    const text = JSON.stringify(privacy);
+    assert.match(text, /https:\/\/adssettings\.google\.com\//);
+    assert.match(text, /https:\/\/policies\.google\.com\/technologies\/partner-sites/);
+    const external = privacy.sections.find((s: any) => s.table);
+    assert.ok(external, '外部送信の表');
+    const senders = external.table.rows.map((row: string[]) => row[0]).join();
+    assert.match(senders, /Cloudflare Web Analytics/);
+    assert.match(senders, /Google AdSense/);
+    for (const row of external.table.rows) assert.equal(row.length, external.table.head.length, row[0]);
+  });
+
   test(`${lang}: 全ページのOGP画像がある（無ければ npm run og）`, () => {
     for (const p of pages) assert.ok(existsSync(at(`public/og/${lang}/${p.slug || 'top'}.png`)), p.slug);
   });
 }
+
+test('ads.txt はアドセンスの番号1行だけで、メタタグの番号と同じ', () => {
+  const config = readFileSync(at('src/config.ts'), 'utf8');
+  const client = config.match(/ADSENSE_CLIENT = '(ca-pub-\d+)'/)?.[1];
+  assert.ok(client, 'src/config.ts の ADSENSE_CLIENT');
+  assert.equal(
+    readFileSync(at('public/ads.txt'), 'utf8'),
+    `google.com, ${client!.replace(/^ca-/, '')}, DIRECT, f08c47fec0942fa0\n`,
+  );
+});

@@ -1,6 +1,7 @@
 ---
 // "/" はブラウザの言語に合わせて振り分ける。対応していない言語は日本語へ
 import { defaultLanguage, getMessages, languages } from '../i18n';
+import { ADSENSE_CLIENT } from '../config';
 const t = getMessages(defaultLanguage);
 const target = `/${defaultLanguage}/`;
 ---
@@ -11,6 +12,7 @@ const target = `/${defaultLanguage}/`;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{t.site.name}（{t.site.nameJa}）</title>
     <link rel="canonical" href={new URL(target, Astro.site).href} />
+    {ADSENSE_CLIENT && <meta name="google-adsense-account" content={ADSENSE_CLIENT} />}
     <script is:inline define:vars={{ languages, defaultLanguage }}>
       var wanted = (navigator.languages || [navigator.language]).map(function (l) { return l.slice(0, 2).toLowerCase(); });
       var lang = wanted.find(function (l) { return languages.includes(l); }) || defaultLanguage;

@@ -36,7 +36,15 @@ export interface LegalPage {
   title: string;
   h1: string;
   description: string;
-  sections: { heading: string; body: string[]; contact?: boolean }[];
+  sections: {
+    heading: string;
+    body: string[];
+    contact?: boolean;
+    /** 表（1列目は行の見出し）。外部送信の公表に使う */
+    table?: { head: string[]; rows: string[][] };
+    /** 表の下に続ける文章 */
+    notes?: string[];
+  }[];
 }
 
 const toolFiles = import.meta.glob<Tool>('./tools/*/*.json', { eager: true, import: 'default' });

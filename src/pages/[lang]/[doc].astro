@@ -3,6 +3,7 @@
 import Base from '../../layouts/Base.astro';
 import { getLegalPages, type LegalPage } from '../../data';
 import { getMessages, languages } from '../../i18n';
+import LinkedText from '../../shared/LinkedText.astro';
 import { CONTACT_EMAIL, POLICY_DATE, POLICY_REVISED } from '../../config';
 
 export function getStaticPaths() {
@@ -14,8 +15,15 @@ export function getStaticPaths() {
 const lang = Astro.params.lang!;
 const { page } = Astro.props as { page: LegalPage };
 const t = getMessages(lang);
-/** 本文中のURLをリンクにする（奇数番目がURL） */
-const parts = (text: string) => text.split(/(https:\/\/[A-Za-z0-9./_-]+)/);
+// 表の見た目。表のあるページ（プライバシーポリシー）にだけ入れる。狭い画面では1行ずつ縦に並べる
+const tableStyle = `.legal-table{width:100%;border-collapse:collapse;margin:8px 0 12px;font-size:.92rem}
+.legal-table th,.legal-table td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+.legal-table thead th{background:#f1f4f8}
+@media (max-width:599px){.legal-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.legal-table tr{display:block;border:1px solid var(--line);border-radius:8px;margin-bottom:10px}
+.legal-table th,.legal-table td{display:block;border:0}
+.legal-table td{border-top:1px solid var(--line)}
+.legal-table td::before{content:attr(data-label);display:block;color:var(--muted);font-size:.8rem}}`;
 ---
 <Base lang={lang} slug={page.slug} title={page.title} description={page.description}>
   <h1 class="page-title">{page.h1}</h1>
@@ -23,9 +31,24 @@ const parts = (text: string) => text.split(/(https:\/\/[A-Za-z0-9./_-]+)/);
     {page.sections.map((section) => (
       <section>
         <h2>{section.heading}</h2>
-        {section.body.map((text) => (
-          <p>{parts(text).map((part, i) => (i % 2 ? <a href={part} rel="noopener">{part}</a> : part))}</p>
-        ))}
+        {section.body.map((text) => <p><LinkedText text={text} /></p>)}
+        {section.table && (
+          <Fragment>
+            <style is:inline set:html={tableStyle} />
+            <table class="legal-table">
+              <thead><tr>{section.table.head.map((h) => <th scope="col">{h}</th>)}</tr></thead>
+              <tbody>
+                {section.table.rows.map(([first, ...rest]) => (
+                  <tr>
+                    <th scope="row"><LinkedText text={first} /></th>
+                    {rest.map((cell, i) => <td data-label={section.table!.head[i + 1]}><LinkedText text={cell} /></td>)}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Fragment>
+        )}
+        {section.notes?.map((text) => <p><LinkedText text={text} /></p>)}
         {section.contact && (
           <p>{CONTACT_EMAIL ? <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> : t.legal.contactPending}</p>
         )}
