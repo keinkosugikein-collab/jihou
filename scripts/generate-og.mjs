@@ -58,11 +58,33 @@ function worldArt(cx, cy, r) {
     </g>`;
 }
 
+/** インターバルの絵：運動（オレンジ）と休憩（緑）が交互に並ぶ帯と、大きな残り秒数 */
+function intervalArt(cx, cy) {
+  const blocks = Array.from({ length: 7 }, (_, i) => {
+    const work = i % 2 === 0;
+    const w = work ? 64 : 32;
+    return { work, w };
+  });
+  const width = blocks.reduce((sum, b) => sum + b.w, 0) + (blocks.length - 1) * 6;
+  let x = cx - width / 2;
+  const bar = blocks.map((b) => {
+    const rect = `<rect x="${x}" y="${cy + 150}" width="${b.w}" height="40" rx="6" fill="${b.work ? '#c2410c' : '#17734a'}"/>`;
+    x += b.w + 6;
+    return rect;
+  }).join('');
+  return `<rect x="${cx - 190}" y="${cy - 190}" width="380" height="310" rx="28" fill="#c2410c"/>
+    <text x="${cx}" y="${cy - 120}" font-size="44" text-anchor="middle" font-family="${FONT}" font-weight="bold" fill="#fff">運動</text>
+    <text x="${cx}" y="${cy + 70}" font-size="190" text-anchor="middle" font-family="${DIGITS}" font-weight="600" fill="#fff">17</text>
+    ${bar}`;
+}
+
 /** 幅に収まる文字サイズ */
 const fitSize = (text, max, width) => Math.min(max, Math.floor(width / Array.from(text).length));
 
 function card(tool, name, nameJa, label, text, badge) {
-  const picture = tool === 'world'
+  const picture = tool === 'interval'
+    ? intervalArt(930, 280)
+    : tool === 'world'
     ? `${worldArt(930, 280, 180)}
     <g text-anchor="middle" fill="${INK}">${[['東京', '22:00'], ['ロンドン', '13:00'], ['NY', '8:00']].map(([city, time], i) => `
       <text x="${780 + i * 150}" y="535" font-size="28" font-family="${FONT}" fill="${MUTED}">${city}</text>

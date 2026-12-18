@@ -1,0 +1,90 @@
+---
+// インターバルタイマー。時間の計算と合図の予約は engine.ts、音は sound.ts、画面の動きは app.ts。
+// 全画面にする範囲は data-fullscreen-root、全画面中に隠す部分は data-hide-in-full（タイマーとボタンだけ残す）。
+// 広告はこの部品の中には置かない（タイマーのどこを押しても一時停止できるため、広告とはっきり離す。ToolLayout 側で説明の中にだけ置く）。
+import type { Messages } from '../../i18n';
+import type { IntervalConfig } from './types';
+import { DEFAULT_SETTINGS, LIMITS, PRESETS, formatBig, formatClock, totalOf } from './engine';
+import '../../shared/tool.css';
+import './interval.css';
+
+interface Props {
+  t: Messages;
+}
+const { t } = Astro.props;
+const m = t.interval;
+const config: IntervalConfig = { messages: { interval: t.interval, sound: t.sound, wake: t.wake, common: t.common } };
+const d = DEFAULT_SETTINGS;
+const fields = [
+  ['prep', m.settings.prep, 5],
+  ['work', m.settings.work, 5],
+  ['rest', m.settings.rest, 5],
+  ['rounds', m.settings.rounds, 1],
+] as const;
+---
+<section class="iv" data-interval={JSON.stringify(config)} data-fullscreen-root data-phase="prep" data-status="idle" aria-label={m.label}>
+  <div class="iv-main">
+    <button type="button" class="iv-face" data-el="face" aria-label={m.faceLabel}>
+      <span class="iv-phase" data-el="phase">{m.phases.prep}</span>
+      <span class="iv-paused">{m.paused}</span>
+      <span class="iv-time" role="timer" data-el="time">{formatBig(d.prep * 1000)}</span>
+      <span class="iv-info" data-el="info">{m.allRounds.replace('{total}', String(d.rounds))} ・ {m.total.replace('{time}', formatClock(totalOf(d)))}</span>
+      <span class="iv-next" data-el="next">&nbsp;</span>
+      <span class="iv-hint" data-el="hint">{m.tap.start}</span>
+    </button>
+    <div class="row iv-buttons">
+      <button type="button" class="btn btn-primary iv-start" data-el="start">{m.start}</button>
+      <button type="button" class="btn" data-el="reset">{m.reset}</button>
+      <button type="button" class="btn" data-el="fullscreen">{t.common.fullscreen}</button>
+    </div>
+    <p class="iv-message" data-el="message" role="status" data-hide-in-full hidden></p>
+  </div>
+
+  <div class="iv-more" data-hide-in-full>
+    <p class="iv-heading">{m.presets.heading}</p>
+    <div class="iv-presets">
+      {PRESETS.map((p) => <button type="button" class="iv-preset" data-preset={p.id} aria-pressed="false">{m.presets[p.id]}</button>)}
+    </div>
+    <p class="iv-heading">{m.settings.heading}</p>
+    <div class="iv-fields">
+      {fields.map(([key, label, step]) => (
+        <div class="iv-field">
+          <label for={`iv-${key}`}>{label}</label>
+          <div class="iv-stepper">
+            <button type="button" class="btn btn-small" data-step={key} data-by={-step} aria-label={m.settings.minus.replace('{label}', label)}>−</button>
+            <input id={`iv-${key}`} type="number" inputmode="numeric" data-setting={key} min={LIMITS[key][0]} max={LIMITS[key][1]} step="1" value={d[key]} />
+            <button type="button" class="btn btn-small" data-step={key} data-by={step} aria-label={m.settings.plus.replace('{label}', label)}>＋</button>
+          </div>
+        </div>
+      ))}
+    </div>
+    <p class="iv-total" data-el="total">{m.total.replace('{time}', formatClock(totalOf(d)))}</p>
+    <p class="iv-note">{m.settings.note}</p>
+    <div class="row iv-toggles">
+      <button type="button" class="btn" data-el="sound" aria-pressed="true">{m.sound.on}</button>
+      <button type="button" class="btn" data-el="wake" aria-pressed="false">{t.wake.off}</button>
+    </div>
+    <p class="iv-message" data-el="sound-note" role="status" hidden></p>
+    <p class="iv-message" data-el="wake-note" role="status" hidden></p>
+    <details class="panel">
+      <summary>{m.sound.heading}</summary>
+      <div class="panel-body">
+        <label class="range">{m.sound.volume}<input type="range" min="0" max="100" step="5" value="70" data-el="volume" /></label>
+        <div class="panel-sub" data-el="silent-box" hidden>
+          <label class="check"><input type="checkbox" data-el="silent" />{t.sound.silent}</label>
+          <p class="panel-note">{t.sound.silentNote}</p>
+        </div>
+        <div class="row"><button type="button" class="btn btn-small" data-el="test">{m.sound.test}</button></div>
+        <p class="panel-note">{m.sound.note}</p>
+      </div>
+    </details>
+    <div class="row iv-share">
+      <button type="button" class="btn btn-small" data-el="share">{m.share}</button>
+    </div>
+    <p class="iv-url" data-el="url-box" hidden><input type="text" readonly data-el="url" aria-label={m.share} /></p>
+  </div>
+  <noscript><p class="iv-noscript">{m.noscript}</p></noscript>
+</section>
+<script>
+  import './app.ts';
+</script>

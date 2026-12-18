@@ -1,0 +1,95 @@
+/* インターバルタイマー。離れていてもわかるよう、タイマーの面全体を区間ごとの色にする。
+   準備＝紺、運動＝オレンジ、休憩＝緑、一時停止中＝灰色、完了＝青。文字はどれも白（コントラスト比4.5以上） */
+.iv {
+  --face: #16233f;
+  background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px 12px 14px;
+}
+.iv[data-phase="work"] { --face: #c2410c; }
+.iv[data-phase="rest"] { --face: #17734a; }
+.iv[data-status="paused"] { --face: #5b6475; }
+.iv[data-status="done"] { --face: #2c5aa0; }
+
+.iv-face {
+  display: grid; justify-items: center; align-content: center; gap: 2px; width: 100%; min-height: 300px;
+  padding: 14px 10px; border: 0; border-radius: 14px; background: var(--face); color: #fff;
+  font: inherit; text-align: center; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent; transition: background-color .25s;
+}
+.iv-face:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.iv-face > span { display: block; }
+.iv-phase { font-size: 1.6rem; font-weight: 700; letter-spacing: .1em; line-height: 1.3; }
+.iv-paused { display: none !important; font-size: 1.6rem; font-weight: 700; line-height: 1.3; }
+.iv[data-status="paused"] .iv-paused { display: block !important; }
+.iv[data-status="paused"] .iv-phase { font-size: 1rem; font-weight: 400; opacity: .9; }
+.iv-time {
+  font-family: var(--digits); font-variant-numeric: tabular-nums; font-feature-settings: "tnum";
+  font-weight: 600; line-height: 1; white-space: nowrap; font-size: clamp(6rem, 40vw, 9rem); margin: 4px 0;
+}
+.iv-time.is-long { font-size: clamp(4.4rem, 26vw, 7rem); }
+.iv[data-status="done"] .iv-time { font-family: var(--font); font-size: clamp(3.6rem, 18vw, 5rem); font-weight: 700; }
+.iv-info { font-size: 1rem; font-variant-numeric: tabular-nums; }
+.iv-next { font-size: .92rem; opacity: .92; min-height: 1.6em; }
+.iv-hint { font-size: .8rem; opacity: .85; margin-top: 4px; }
+
+.iv-buttons { margin: 12px 0 0; }
+.iv-buttons { flex-wrap: nowrap; }
+.iv-buttons .btn { min-width: 5.5em; padding-left: 12px; padding-right: 12px; }
+.iv-start { min-width: 8em !important; font-weight: 700; }
+.iv-message { margin: 8px 0 0; text-align: center; font-size: .9rem; color: var(--warn); font-weight: 700; }
+
+.iv-more { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); display: grid; gap: 8px; }
+.iv-heading { margin: 0; font-size: .85rem; font-weight: 700; color: var(--muted); }
+.iv-presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.iv-preset {
+  font: inherit; font-size: .88rem; min-height: 40px; padding: 4px 12px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--line); background: #fff; color: var(--ink);
+}
+.iv-preset:hover { border-color: var(--accent); }
+.iv-preset[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.iv-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
+.iv-field { display: grid; gap: 2px; }
+.iv-field label { font-size: .85rem; color: var(--muted); }
+.iv-stepper { display: grid; grid-template-columns: 40px minmax(0, 1fr) 40px; gap: 4px; }
+.iv-stepper .btn { min-width: 0; min-height: 44px; padding: 0; font-size: 1.1rem; }
+.iv-stepper input, .iv-url input {
+  font: inherit; font-size: 1rem; color: var(--ink); min-height: 44px; padding: 4px 6px; width: 100%; min-width: 0;
+  border: 1px solid #b9c1cf; border-radius: 8px; background: #fff; text-align: center; font-variant-numeric: tabular-nums;
+}
+.iv-url input { text-align: left; }
+.iv-total { margin: 0; font-size: .95rem; font-variant-numeric: tabular-nums; }
+.iv-note { margin: 0; font-size: .8rem; color: var(--muted); }
+.iv-toggles, .iv-share { justify-content: flex-start; }
+.iv-url { margin: 0; }
+.iv-noscript { text-align: center; color: var(--warn); }
+
+/* 設定パネル（ポモドーロと同じ見た目） */
+.iv .panel { border: 1px solid var(--line); border-radius: 10px; background: #fbfcfd; }
+.iv .panel summary { cursor: pointer; padding: 10px 14px; font-weight: 700; min-height: 44px; }
+.iv .panel-body { padding: 0 14px 12px; display: grid; gap: 10px; }
+.iv .panel-body .row { justify-content: flex-start; }
+.iv .panel-note { margin: 0; font-size: .8rem; color: var(--muted); }
+.iv .panel-sub:not([hidden]) { display: grid; gap: 2px; }
+.iv .range { display: grid; gap: 2px; font-size: .85rem; color: var(--muted); }
+.iv .range input { width: min(100%, 320px); min-height: 32px; accent-color: var(--accent); }
+.iv .check { display: flex; gap: 8px; align-items: flex-start; font-size: .92rem; cursor: pointer; }
+.iv .check input { width: 20px; height: 20px; margin: 3px 0 0; flex: none; }
+
+/* PC：タイマーを左、設定を右に並べる */
+@media (min-width: 800px) {
+  .iv { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); column-gap: 24px; align-items: start; padding: 18px 20px; }
+  .iv-face { min-height: 380px; }
+  .iv-time { font-size: 9.5rem; }
+  .iv-time.is-long { font-size: 7rem; }
+  .iv-more { margin-top: 0; padding-top: 0; border-top: 0; }
+}
+
+/* 全画面：画面全体を区間の色にし、どこを押しても一時停止・再開できる */
+html .iv.is-full { border: 0; border-radius: 0; background: var(--face); padding: 2vh 3vw; display: flex; transition: background-color .25s; }
+html .iv.is-full .iv-main { width: 100%; flex: 1; display: flex; flex-direction: column; }
+html .iv.is-full .iv-face { flex: 1; min-height: 0; border-radius: 0; }
+html .iv.is-full .iv-phase, html .iv.is-full .iv-paused { font-size: min(7vw, 6vh); }
+html .iv.is-full .iv-time { font-size: min(42vw, 40vh); }
+html .iv.is-full .iv-time.is-long { font-size: min(26vw, 30vh); }
+html .iv.is-full .iv-info, html .iv.is-full .iv-next { font-size: min(4.4vw, 3.4vh); }
+html .iv.is-full .iv-buttons { justify-content: center; margin-bottom: 1vh; }
+html .iv.is-full .iv-buttons .btn { background: rgba(255, 255, 255, .92); border-color: transparent; color: var(--ink); }

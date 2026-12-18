@@ -55,6 +55,11 @@ for (const lang of langs) {
     assert.deepEqual(slugs, ['world']);
   });
 
+  test(`${lang}: インターバルタイマーは1ページ（「タバタ式タイマー」など設定だけ違うページは作らない）`, () => {
+    const slugs = read(`src/data/tools/interval/${lang}.json`).pages.map((p: { slug: string }) => p.slug);
+    assert.deepEqual(slugs, ['interval']);
+  });
+
   test(`${lang}: 時計の初期設定がそろっている`, () => {
     for (const p of read(`src/data/tools/clock/${lang}.json`).pages) {
       const c = p.clock;
