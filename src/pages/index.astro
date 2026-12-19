@@ -1,5 +1,6 @@
 ---
 // "/" はブラウザの言語に合わせて振り分ける。対応していない言語は日本語へ
+// 日本語だけの間、本番では public/_redirects の301転送が先に働くので、このページは表示されない（npm run dev では使う）
 import { defaultLanguage, getMessages, languages } from '../i18n';
 import { ADSENSE_CLIENT } from '../config';
 const t = getMessages(defaultLanguage);

@@ -179,7 +179,7 @@ Node.js の版は `.nvmrc`（22.23.4）です。ビルドで違う版が使わ�
 1. [Google Search Console](https://search.google.com/search-console) にドメインを登録し、`sitemap.xml` を送信する
 2. [Bing Webmaster Tools](https://www.bing.com/webmasters) に登録する（Search Console から取り込めます）
 3. Cloudflare Web Analytics を有効にする（Web Analytics でサイト jihou.app を追加し、自動設定を選ぶ）
-4. 次を確認する：`/` が `/ja/` に移る、`/sitemap.xml` のドメインが正しい、存在しないURLで404ページが出る、`/api/time` が毎回違う時刻を返す
+4. 次を確認する：`/` が301で `/ja/` に転送される（`public/_redirects`）、`/sitemap.xml` のドメインが正しい、存在しないURLで404ページが出る、`/api/time` が毎回違う時刻を返す
 5. `node scripts/verify-time.ts https://jihou.app` で本番の精度を測る
 
 ### 無料枠について

@@ -3,6 +3,7 @@
 // - 出力されたページが sitemap に載っている（src/data に登録し忘れていない）
 // - 各ページの OGP 画像がある
 // - すべての HTML にアドセンスの確認用メタタグがあり、ads.txt がある
+// - / を /ja/ へ301転送する設定（_redirects）がある
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -39,6 +40,11 @@ if (adsense) {
     }
   }
   if (!existsSync(join(dist, 'ads.txt'))) problems.push('ads.txt がない');
+}
+
+const redirects = join(dist, '_redirects');
+if (!existsSync(redirects) || !/^\/ \/ja\/ 301$/m.test(readFileSync(redirects, 'utf8'))) {
+  problems.push('/ を /ja/ へ301転送する設定がない（public/_redirects）');
 }
 
 if (problems.length) {
