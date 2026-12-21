@@ -1,0 +1,23 @@
+---
+// デジタル時計。時・分・秒を枠の幅いっぱいに出し、日付と曜日を下に小さく出す。
+// 文字の大きさは CSS だけで決める（枠の大きさに合わせる。表示する桁が変わっても枠の外は動かない）。
+import type { Messages } from '../../i18n';
+import ClockShell from './ClockShell.astro';
+import { DIGITAL_FIELDS } from './engine';
+
+interface Props {
+  t: Messages;
+  lang: string;
+}
+const { t, lang } = Astro.props;
+---
+<ClockShell t={t} lang={lang} kind="digital" fields={DIGITAL_FIELDS} storageKey="jihou:v1:digital:settings">
+  <div class="dc-face" role="timer" aria-label={t.display.timeLabel}>
+    <p class="dc-time"><span class="dc-ampm" data-el="ampm"></span><span class="dc-h" data-el="h">--</span><span class="dc-colon">:</span><span class="dc-d2" data-el="m">--</span><span class="dc-sec"><span class="dc-colon">:</span><span class="dc-d2" data-el="s">--</span></span></p>
+    <p class="dc-date" data-el="date">&nbsp;</p>
+  </div>
+</ClockShell>
+
+<script>
+  import './digital.ts';
+</script>

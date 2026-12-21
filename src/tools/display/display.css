@@ -1,0 +1,128 @@
+/* 大きく映す時計（デジタル時計・アナログ時計）。設定は .dsp の data-* で切り替える（shell.ts が付ける） */
+
+/* 色：白地・黒地・電光（黒地に緑）・紺地 */
+.dsp {
+  --c-bg: #fff; --c-fg: #16233f; --c-sub: #55607a; --c-edge: var(--line);
+  --c-sec: #c2410c; --c-tick: #8a94a8; --c-min: #2c5aa0;
+}
+.dsp[data-theme="dark"] { --c-bg: #000; --c-fg: #fff; --c-sub: #a9b1c1; --c-edge: #000; --c-sec: #ff7a45; --c-tick: #7d8596; --c-min: #8db8ff; }
+.dsp[data-theme="led"] { --c-bg: #000; --c-fg: #3dff7a; --c-sub: #2bbf5c; --c-edge: #000; }
+.dsp[data-theme="navy"] { --c-bg: #16233f; --c-fg: #fff; --c-sub: #b8c3d9; --c-edge: #16233f; --c-sec: #ff8a5c; --c-tick: #7f8db0; --c-min: #9cc0ff; }
+
+/* PCでは時計を広く（このページだけ。ヘッダーと同じ幅まで） */
+.top:has(.dsp) { max-width: 1344px; }
+
+/* 時計の枠：開いた瞬間に画面の高さいっぱい（ヘッダー・見出し・下のボタンの分を引く）。
+   中の文字や文字盤は枠の大きさ（cqw・cqh）に合わせるので、設定を変えても枠の外は動かない */
+.dsp-stage {
+  container-type: size; position: relative; overflow: hidden;
+  height: clamp(180px, min(calc(100svh - 160px), 52vw), 1000px);
+  display: flex; align-items: center; justify-content: center;
+  background: var(--c-bg); color: var(--c-fg); border: 1px solid var(--c-edge); border-radius: 16px;
+}
+.dsp-analog .dsp-stage { height: clamp(200px, min(calc(100svh - 160px), calc(100vw - 24px)), 1000px); }
+
+/* ---- デジタル時計 ---- */
+.dc-face { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+/* --w は表示する文字の幅（em）。2けた 1.2em × 時・分・秒 + コロン 0.32em × 2 など */
+.dc-time {
+  --w: 4.24;
+  margin: 0; font-family: var(--digits); font-variant-numeric: tabular-nums; font-feature-settings: "tnum";
+  font-weight: 500; line-height: 1; white-space: nowrap;
+  font-size: min(calc(92cqw / var(--w)), 62cqh);
+}
+.dsp[data-seconds="nosec"] .dc-time { --w: 2.72; }
+.dsp[data-hour="12"] .dc-time { --w: 4.9; }
+.dsp[data-hour="12"][data-seconds="nosec"] .dc-time { --w: 3.4; }
+.dsp[data-date="nodate"] .dc-time { font-size: min(calc(92cqw / var(--w)), 80cqh); }
+.dsp[data-weight="bold"] .dc-time { font-weight: 800; }
+.dc-d2 { display: inline-block; width: 1.2em; text-align: center; }
+.dc-h { display: inline-block; min-width: 1.2em; text-align: center; }
+.dsp[data-hour="12"] .dc-h { min-width: .6em; }
+.dc-colon { display: inline-block; width: .32em; text-align: center; position: relative; top: -.06em; }
+.dc-ampm { font-size: .3em; font-weight: 700; margin-right: .3em; }
+.dc-ampm:empty { display: none; }
+.dsp[data-seconds="nosec"] .dc-sec { display: none; }
+.dc-date { margin: .6em 0 0; font-size: max(14px, min(4.6cqw, 8cqh)); line-height: 1.3; color: var(--c-sub); font-variant-numeric: tabular-nums; }
+.dsp[data-date="nodate"] .dc-date, .dsp[data-date="nodate"] .ac-date { display: none; }
+
+/* ---- アナログ時計 ---- */
+.ac-face { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5cqh; }
+.ac-box { position: relative; width: min(94cqw, 86cqh); aspect-ratio: 1; }
+.dsp[data-date="nodate"] .ac-box { width: min(94cqw, 94cqh); }
+.ac-minutes, .ac-dial-box, .ac-dial, .ac-hand { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.ac-minutes { display: none; }
+.dsp[data-minutes="min"] .ac-minutes { display: block; }
+/* 分の数字を出すときは、文字盤と針をひとまわり小さくして外側を空ける */
+.dsp[data-minutes="min"] .ac-dial-box { inset: 9%; width: auto; height: auto; }
+/* 針は1本ずつ別の層にして回す（文字盤を描き直さない） */
+.ac-hand { will-change: transform; }
+.ac-ring { fill: var(--c-bg); stroke: var(--c-fg); stroke-width: 3; }
+.ac-tick { stroke: var(--c-tick); stroke-width: 1.5; }
+.ac-tick.major { stroke: var(--c-fg); stroke-width: 3.5; }
+.dsp[data-dial="plain"] .ac-nums { display: none; }
+.dsp[data-dial="plain"] .ac-tick.major { stroke-width: 5; }
+.ac-nums text, .ac-minutes text {
+  font-family: var(--digits); text-anchor: middle; dominant-baseline: central; font-variant-numeric: tabular-nums;
+}
+.ac-nums text { fill: var(--c-fg); font-size: 17px; font-weight: 600; }
+.ac-minutes text { fill: var(--c-min); font-size: 10px; font-weight: 700; }
+.ac-h, .ac-m { stroke: var(--c-fg); stroke-linecap: round; }
+.ac-h { stroke-width: 7; }
+.ac-m { stroke-width: 4.5; }
+.ac-s { stroke: var(--c-sec); stroke-width: 2; }
+.ac-cap { fill: var(--c-sec); }
+.ac-date { margin: 0; font-size: max(14px, min(4.2cqw, 5.5cqh)); line-height: 1.3; color: var(--c-sub); font-variant-numeric: tabular-nums; }
+
+/* ---- 時計の下：時刻の状態とボタン ---- */
+.dsp-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; margin: 8px 0 0; }
+/* 読み込み後に「確認しています…」から長い文に変わっても、下の説明がずれないよう高さを取っておく（スマホ幅は2行分） */
+.dsp-state { margin: 0; font-size: .82rem; line-height: 1.5; min-height: 1.5em; color: var(--muted); min-width: 0; }
+.dsp-status::before {
+  content: ""; display: inline-block; width: .6em; height: .6em; border-radius: 50%; margin-right: .4em; background: #9aa3b5; vertical-align: .05em;
+}
+.dsp-status[data-state="ok"]::before { background: #1f8a4c; }
+.dsp-status[data-state="rough"]::before, .dsp-status[data-state="stale"]::before, .dsp-status[data-state="none"]::before { background: #c27a00; }
+.dsp-device::before { content: "・"; }
+.dsp-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.dsp-link { display: inline-flex; align-items: center; text-decoration: none; }
+/* 「画面を消さない：OFF」と「：ON」で幅が変わらないように */
+.dsp-actions [data-el="wake"] { min-width: 11.8em; }
+.dsp-note, .dsp-message { margin: 6px 0 0; font-size: .85rem; color: var(--warn); text-align: center; }
+.dsp-message { color: var(--ink); }
+@media (max-width: 640px) {
+  .dsp-bar { justify-content: center; }
+  .dsp-actions { justify-content: center; order: -1; }
+  .dsp-state { width: 100%; text-align: center; min-height: 3em; }
+}
+
+/* ---- 設定のメニュー ---- */
+.dsp-panel { margin-top: 8px; padding: 10px 16px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.dsp-panel-title { margin: 0 0 6px; font-size: 1rem; }
+.dsp-fields { display: grid; gap: 8px 24px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+.dsp-field { border: 0; margin: 0; padding: 0; min-width: 0; }
+.dsp-field legend { float: left; padding: 0; margin-right: 10px; min-width: 4.5em; line-height: 38px; font-size: .88rem; color: var(--muted); }
+.dsp-opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.dsp-opt { position: relative; }
+.dsp-opt input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+.dsp-opt span {
+  display: inline-flex; align-items: center; min-height: 38px; padding: 0 14px; cursor: pointer;
+  border: 1px solid #b9c1cf; border-radius: 999px; background: #fff; font-size: .88rem;
+}
+.dsp-opt input:checked + span { background: var(--ink); border-color: var(--ink); color: #fff; }
+.dsp-opt input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+.dsp-share { justify-content: flex-start; margin-top: 10px; }
+.dsp-url { display: grid; gap: 2px; margin-top: 8px; font-size: .85rem; color: var(--muted); }
+.dsp-url input { font: inherit; font-size: .95rem; min-height: 40px; padding: 4px 10px; border: 1px solid #b9c1cf; border-radius: 8px; }
+.dsp-panel-note { margin: 8px 0 0; font-size: .8rem; color: var(--muted); }
+.dsp-noscript { text-align: center; color: var(--warn); }
+
+/* ---- 全画面：時計だけ。画面に触る・マウスを動かすと3秒だけボタンを出す ---- */
+html .dsp.is-full { display: block; padding: 0; background: var(--c-bg); }
+html .dsp.is-full .dsp-stage { height: 100%; border: 0; border-radius: 0; }
+html .dsp.is-full .dsp-bar { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; padding: 8px 12px; align-items: flex-end; }
+html .dsp.is-full .dsp-state { color: var(--c-sub); font-size: .75rem; text-align: left; width: auto; }
+html .dsp.is-full .dsp-actions { order: 0; opacity: 0; pointer-events: none; transition: opacity .3s; }
+html .dsp.is-full.show-ui .dsp-actions { opacity: 1; pointer-events: auto; }
+html .dsp.is-full .dsp-actions .btn { background: rgba(255, 255, 255, .92); border-color: transparent; color: var(--ink); }
+html .dsp.is-full:not(.show-ui) { cursor: none; }

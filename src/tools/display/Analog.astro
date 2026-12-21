@@ -1,0 +1,44 @@
+---
+// アナログ時計。文字盤（目盛り・数字）は動かない1枚の SVG、針は1本ずつ別の SVG にして重ねる。
+// 針は SVG ごと回す（CSS の transform）。ブラウザが文字盤を描き直さずに済むので、一日中開いていても軽い。
+// 「分の数字」は文字盤の外側に出すため、表示するときは文字盤と針をひとまわり小さくする（CSS）。
+import type { Messages } from '../../i18n';
+import ClockShell from './ClockShell.astro';
+import { ANALOG_FIELDS, HOUR_MARKS, MINUTE_MARKS, pointAt } from './engine';
+
+interface Props {
+  t: Messages;
+  lang: string;
+}
+const { t, lang } = Astro.props;
+const ticks = Array.from({ length: 60 }, (_, i) => i);
+const hours = HOUR_MARKS.map((x) => ({ ...x, ...pointAt(x.angle, 68) }));
+const minutes = MINUTE_MARKS.map((x) => ({ ...x, ...pointAt(x.angle, 91) }));
+---
+<ClockShell t={t} lang={lang} kind="analog" fields={ANALOG_FIELDS} storageKey="jihou:v1:analog:settings">
+  <div class="ac-face">
+    <div class="ac-box">
+      <svg class="ac-minutes" viewBox="-100 -100 200 200" aria-hidden="true">
+        {minutes.map((x) => <text x={x.x} y={x.y}>{x.label}</text>)}
+      </svg>
+      <div class="ac-dial-box">
+        <svg class="ac-dial" viewBox="-100 -100 200 200" role="img" aria-label={t.display.analogLabel}>
+          <circle r="97" class="ac-ring" />
+          {ticks.map((i) => (
+            <line y1="-91" y2={i % 5 ? -86 : -78} transform={`rotate(${i * 6})`} class:list={['ac-tick', { major: i % 5 === 0 }]} />
+          ))}
+          <g class="ac-nums">{hours.map((x) => <text x={x.x} y={x.y}>{x.label}</text>)}</g>
+        </svg>
+        <svg class="ac-hand" data-el="hand-h" viewBox="-100 -100 200 200" aria-hidden="true"><line y1="12" y2="-50" class="ac-h" /></svg>
+        <svg class="ac-hand" data-el="hand-m" viewBox="-100 -100 200 200" aria-hidden="true"><line y1="14" y2="-76" class="ac-m" /></svg>
+        <svg class="ac-hand ac-hand-s" data-el="hand-s" viewBox="-100 -100 200 200" aria-hidden="true"><line y1="20" y2="-84" class="ac-s" /><circle r="4.5" class="ac-cap" /></svg>
+      </div>
+    </div>
+    <p class="ac-date" data-el="date">&nbsp;</p>
+    <p class="sr-only" data-el="spoken"></p>
+  </div>
+</ClockShell>
+
+<script>
+  import './analog.ts';
+</script>

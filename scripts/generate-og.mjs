@@ -15,7 +15,7 @@ const ACCENT = '#2c5aa0';
 const escape = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 /** 右側の絵：アナログ時計と、その下のデジタル表示 */
-function art(cx, cy, r) {
+function art(cx, cy, r, angles = { h: 300, m: 0, s: 0 }) {
   const ticks = Array.from({ length: 60 }, (_, i) => {
     const major = i % 5 === 0;
     return `<line x1="0" y1="${-r + 14}" x2="0" y2="${-r + (major ? 44 : 28)}" stroke="${major ? INK : MUTED}" stroke-width="${major ? 8 : 3}" transform="rotate(${i * 6})"/>`;
@@ -25,7 +25,7 @@ function art(cx, cy, r) {
   return `<g transform="translate(${cx} ${cy})">
       <circle r="${r}" fill="#fff" stroke="${INK}" stroke-width="10"/>
       ${ticks}
-      ${hand(300, r * 0.5, 16, INK)}${hand(0, r * 0.74, 10, INK)}${hand(0, r * 0.82, 4, '#c2410c')}
+      ${hand(angles.h, r * 0.5, 16, INK)}${hand(angles.m, r * 0.74, 10, INK)}${hand(angles.s, r * 0.82, 4, '#c2410c')}
       <circle r="12" fill="#c2410c"/>
     </g>`;
 }
@@ -78,11 +78,25 @@ function intervalArt(cx, cy) {
     ${bar}`;
 }
 
+/** 大きく映す時計の絵：デジタルは黒地に大きな時・分・秒、アナログは大きな文字盤だけ */
+function displayArt(slug) {
+  if (slug === 'digital') {
+    return `<rect x="680" y="120" width="500" height="380" rx="28" fill="#000"/>
+    <text x="930" y="345" font-size="104" text-anchor="middle" font-family="${DIGITS}" font-weight="600" fill="#fff">14:05:37</text>
+    <text x="930" y="420" font-size="34" text-anchor="middle" font-family="${FONT}" fill="#a9b1c1">12月21日（月）</text>
+    <text x="930" y="580" font-size="40" text-anchor="middle" font-family="${FONT}" font-weight="bold" fill="${INK}">画面いっぱいに表示</text>`;
+  }
+  return `${art(930, 300, 250, { h: 304, m: 48, s: 222 })}
+    <text x="930" y="605" font-size="36" text-anchor="middle" font-family="${FONT}" font-weight="bold" fill="${INK}">秒針つき</text>`;
+}
+
 /** 幅に収まる文字サイズ */
 const fitSize = (text, max, width) => Math.min(max, Math.floor(width / Array.from(text).length));
 
-function card(tool, name, nameJa, label, text, badge) {
-  const picture = tool === 'interval'
+function card(tool, slug, name, nameJa, label, text, badge) {
+  const picture = tool === 'display'
+    ? displayArt(slug)
+    : tool === 'interval'
     ? intervalArt(930, 280)
     : tool === 'world'
     ? `${worldArt(930, 280, 180)}
@@ -123,7 +137,7 @@ for (const tool of await readdir(join(root, 'src/data/tools'))) {
       const out = join(root, 'public/og', lang, `${page.slug || 'top'}.png`);
       if (existsSync(out) && !force) continue;
       await mkdir(dirname(out), { recursive: true });
-      await sharp(Buffer.from(card(tool, site.name, site.nameJa, pages.length === 1 ? label : page.navLabel, page.ogText, site.ogBadge)))
+      await sharp(Buffer.from(card(tool, page.slug, site.name, site.nameJa, pages.length === 1 ? label : page.navLabel, page.ogText, site.ogBadge)))
         .png({ palette: true })
         .toFile(out);
       made++;

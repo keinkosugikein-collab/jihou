@@ -1,0 +1,22 @@
+---
+// デジタル時計のページ。中身は src/data/tools/display/<lang>.json
+// 時報のページ（[...slug].astro）と分けて、互いの見た目（CSS）がページに入らないようにしている
+import ToolLayout from '../../layouts/ToolLayout.astro';
+import Clock from '../../tools/display/Digital.astro';
+import { getTool } from '../../data';
+import type { DisplayPage } from '../../tools/display/types';
+import { getMessages, languages } from '../../i18n';
+
+export function getStaticPaths() {
+  return languages.flatMap((lang) => {
+    const page = getTool<DisplayPage>(lang, 'display')?.pages.find((p) => p.slug === 'digital');
+    return page ? [{ params: { lang }, props: { page } }] : [];
+  });
+}
+
+const lang = Astro.params.lang!;
+const { page } = Astro.props as { page: DisplayPage };
+---
+<ToolLayout lang={lang} tool="display" page={page}>
+  <Clock t={getMessages(lang)} lang={lang} />
+</ToolLayout>

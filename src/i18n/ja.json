@@ -274,6 +274,79 @@
     "docTitlePaused": "一時停止 {time} {phase}｜インターバルタイマー",
     "noscript": "インターバルタイマーを使うには、ブラウザの JavaScript を有効にしてください。"
   },
+  "display": {
+    "digitalLabel": "デジタル時計",
+    "analogLabel": "アナログ時計",
+    "timeLabel": "現在の日本時間",
+    "status": {
+      "syncing": "時刻を確認しています…",
+      "ok": "サーバーの時刻で補正済み（誤差 ±{error}秒）",
+      "rough": "おおまかに補正（誤差 ±{error}秒）",
+      "stale": "未確認（前回測ったずれで表示）",
+      "none": "未確認（端末の時計のまま表示）"
+    },
+    "device": {
+      "ahead": "端末の時計は{offset}秒進み",
+      "behind": "端末の時計は{offset}秒遅れ",
+      "same": "端末の時計はほぼ正確",
+      "unknown": ""
+    },
+    "settings": "設定",
+    "settingsHeading": "時計の設定",
+    "toAnalog": "アナログ時計へ",
+    "toDigital": "デジタル時計へ",
+    "fields": {
+      "hour": {
+        "label": "時刻",
+        "24": "24時間",
+        "12": "12時間"
+      },
+      "theme": {
+        "label": "色",
+        "white": "白地",
+        "dark": "黒地",
+        "led": "電光（黒地に緑）",
+        "navy": "紺地"
+      },
+      "seconds": {
+        "label": "秒",
+        "sec": "表示",
+        "nosec": "なし"
+      },
+      "date": {
+        "label": "日付",
+        "date": "表示",
+        "nodate": "なし"
+      },
+      "weight": {
+        "label": "文字",
+        "normal": "標準",
+        "bold": "太字"
+      },
+      "dial": {
+        "label": "文字盤",
+        "num": "数字あり",
+        "plain": "目盛りだけ"
+      },
+      "minutes": {
+        "label": "分の数字（0〜55）",
+        "min": "表示",
+        "nomin": "なし"
+      },
+      "motion": {
+        "label": "秒針",
+        "tick": "カチカチ",
+        "smooth": "なめらか"
+      }
+    },
+    "share": "この設定のURLをコピー",
+    "shareUrlLabel": "共有URL",
+    "copied": "URLをコピーしました。",
+    "copyFailed": "コピーできませんでした。下のURLをコピーしてください。",
+    "sharedLoaded": "共有URLの設定で表示しています。",
+    "saved": "設定はこのブラウザに保存し、次に開いたときも同じ見た目で表示します。サーバーには送りません。",
+    "noscript": "この時計を動かすには、ブラウザの JavaScript を有効にしてください。"
+  },
   "wake": {
     "on": "画面を消さない：ON",
     "off": "画面を消さない：OFF",

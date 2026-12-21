@@ -60,6 +60,11 @@ for (const lang of langs) {
     assert.deepEqual(slugs, ['interval']);
   });
 
+  test(`${lang}: 大きく映す時計はデジタルとアナログの2ページ`, () => {
+    const slugs = read(`src/data/tools/display/${lang}.json`).pages.map((p: { slug: string }) => p.slug);
+    assert.deepEqual(slugs, ['digital', 'analog']);
+  });
+
   test(`${lang}: 時計の初期設定がそろっている`, () => {
     for (const p of read(`src/data/tools/clock/${lang}.json`).pages) {
       const c = p.clock;

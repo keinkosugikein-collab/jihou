@@ -48,8 +48,8 @@ h1, h2, h3 { line-height: 1.4; }
 .tool-menu ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .tool-menu a { display: block; padding: 9px 12px; border-radius: 6px; color: var(--ink); text-decoration: none; }
 .tool-menu a[aria-current] { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
-/* メニューが7項目で幅873pxが要るため、899px以下はたたむ（800〜872pxでヘッダーが2段にならないように） */
-@media (max-width: 899px) {
+/* メニューが9項目で幅約1,110px（スクロールバー込み）が要るため、1139px以下はたたむ（ヘッダーが2段にならないように。字体の差の余裕を見る） */
+@media (max-width: 1139px) {
   .site-header { flex-wrap: nowrap; }
   .tool-nav { display: none; }
   .tool-menu { display: block; }

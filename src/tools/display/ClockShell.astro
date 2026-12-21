@@ -1,0 +1,95 @@
+---
+// デジタル時計・アナログ時計に共通の枠：時計（slot）・下のボタンと時刻の状態・設定のメニュー。
+// 全画面にする範囲は data-fullscreen-root、全画面中に隠す部分は data-hide-in-full。
+// 広告はこの部品の中には置かない（ToolLayout 側で説明の中にだけ置く）。
+import type { Messages } from '../../i18n';
+import { pagePath } from '../../data';
+import type { DisplayConfig } from './types';
+import { defaultsOf, type Field } from './engine';
+import '../../shared/tool.css';
+import './display.css';
+
+interface Props {
+  t: Messages;
+  lang: string;
+  kind: 'digital' | 'analog';
+  fields: readonly Field[];
+  storageKey: string;
+}
+const { t, lang, kind, fields, storageKey } = Astro.props;
+const m = t.display;
+const config: DisplayConfig = {
+  messages: {
+    display: m,
+    wake: t.wake,
+    common: t.common,
+    clock: { date: t.clock.date, weekdays: t.clock.weekdays, am: t.clock.am, pm: t.clock.pm },
+  },
+};
+const defaults = defaultsOf(fields);
+const labels = m.fields as Record<string, Record<string, string>>;
+const other = kind === 'digital'
+  ? { href: pagePath(lang, 'analog'), label: m.toAnalog }
+  : { href: pagePath(lang, 'digital'), label: m.toDigital };
+const rootId = `dsp-${kind}`;
+const allowed = Object.fromEntries(fields.map((f) => [f.key, f.values]));
+---
+<section
+  class:list={['dsp', `dsp-${kind}`]}
+  id={rootId}
+  data-display={JSON.stringify(config)}
+  data-fullscreen-root
+  aria-label={kind === 'digital' ? m.digitalLabel : m.analogLabel}
+  {...Object.fromEntries(Object.entries(defaults).map(([k, v]) => [`data-${k}`, v]))}
+>
+  <div class="dsp-stage" data-el="stage">
+    <slot />
+  </div>
+
+  <div class="dsp-bar">
+    <p class="dsp-state">
+      <span class="dsp-status" data-el="status" data-state="syncing">{m.status.syncing}</span><span class="dsp-device" data-el="device" hidden></span>
+    </p>
+    <div class="dsp-actions">
+      <button type="button" class="btn" data-el="fullscreen">{t.common.fullscreen}</button>
+      <button type="button" class="btn" data-el="wake" aria-pressed="false" data-hide-in-full>{t.wake.off}</button>
+      <button type="button" class="btn" data-el="settings" aria-expanded="false" aria-controls={`${rootId}-panel`} data-hide-in-full>{m.settings}</button>
+      <a class="btn dsp-link" href={other.href} data-hide-in-full>{other.label}</a>
+    </div>
+  </div>
+  <p class="dsp-note" data-el="wake-note" role="status" data-hide-in-full hidden></p>
+
+  <div class="dsp-panel" id={`${rootId}-panel`} data-el="panel" data-hide-in-full hidden>
+    <h2 class="dsp-panel-title">{m.settingsHeading}</h2>
+    <div class="dsp-fields">
+      {fields.map((f) => (
+        <fieldset class="dsp-field">
+          <legend>{labels[f.key]!.label}</legend>
+          <div class="dsp-opts">
+            {f.values.map((v) => (
+              <label class="dsp-opt">
+                <input type="radio" name={f.key} value={v} data-setting checked={v === defaults[f.key]} />
+                <span>{labels[f.key]![v]}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ))}
+    </div>
+    <div class="row dsp-share">
+      <button type="button" class="btn btn-small" data-el="share">{m.share}</button>
+    </div>
+    <label class="dsp-url" data-el="url-box" hidden>{m.shareUrlLabel}<input type="text" readonly data-el="url" /></label>
+    <p class="dsp-panel-note">{m.saved}</p>
+  </div>
+  <p class="dsp-message" data-el="message" role="status" data-hide-in-full hidden></p>
+</section>
+<noscript><p class="dsp-noscript">{m.noscript}</p></noscript>
+{/* 保存した設定（色など）を、描く前に付けておく（白地から黒地にちらつかないように）。値の確認は shell.ts でもう一度する */}
+<script is:inline define:vars={{ rootId, storageKey, allowed }}>
+  try {
+    var saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
+    var root = document.getElementById(rootId);
+    if (saved && root) for (var k in allowed) if (allowed[k].indexOf(saved[k]) >= 0) root.setAttribute('data-' + k, saved[k]);
+  } catch (e) { /* 保存できない環境では初期設定のまま */ }
+</script>
