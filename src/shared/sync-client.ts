@@ -6,6 +6,7 @@ import {
   type Sample, type Sync,
 } from './time-sync.ts';
 import { wallNow } from './wall.ts';
+import { ADS_ENABLED } from '../data/ads.ts';
 
 /**
  * syncing: 最初の測定中　ok: サーバーの時刻で補正済み　rough: Date ヘッダーでおおまかに補正
@@ -140,7 +141,17 @@ export class TimeSync {
 
   /** 開いたときに呼ぶ */
   start(): void {
-    void this.measure(FIRST_SAMPLES);
+    if (ADS_ENABLED) {
+      // 広告（shared/ads.ts）は、最初の測定が終わってから読み込む。広告がオフのときはこの処理ごと消える
+      const html = document.documentElement;
+      html.dataset.timeSync = 'measuring';
+      void this.measure(FIRST_SAMPLES).finally(() => {
+        html.dataset.timeSync = 'ready';
+        document.dispatchEvent(new Event('jihou:time-ready'));
+      });
+    } else {
+      void this.measure(FIRST_SAMPLES);
+    }
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) this.measureIfDue(MIN_GAP_MS);
     });

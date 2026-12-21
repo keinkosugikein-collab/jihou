@@ -1,7 +1,25 @@
 ---
-// 広告枠。いまは高さだけ確保した空の場所（AdSense のコードは後でここに入れる）。
-// 時計と秒読みの近くには置かない（発売の瞬間に押し間違えないように）。置き場所は ToolLayout.astro と Base.astro。
-interface Props { position: 'in-content' | 'sidebar' }
-const { position } = Astro.props;
+// 広告枠。ADS_ENABLED が false のときは何も出さない。
+// 枠の高さは先に取っておき（広告が後から入っても画面がずれない）、広告は近づいてから ads.ts が読み込む。
+// ツールの操作ボタンの近くには置かない。置き場所は ToolLayout.astro（1ページ3つまで）。
+import { ADS_ENABLED, ADS_TEST, AD_SLOTS, type AdPosition } from '../data/ads';
+import { ADSENSE_CLIENT } from '../config';
+
+interface Props {
+  position: AdPosition;
+  /** 枠の上に出す「広告」の文字 */
+  label: string;
+}
+const { position, label } = Astro.props;
 ---
-<div class={`ad ad-${position}`} data-ad-slot={position}></div>
+{ADS_ENABLED && (
+  <aside class={`ad ad-${position}`} aria-label={label}>
+    <p class="ad-label" aria-hidden="true">{label}</p>
+    <div
+      class="ad-box"
+      data-ad-client={ADSENSE_CLIENT}
+      data-ad-unit={AD_SLOTS[position]}
+      data-ad-test={ADS_TEST ? 'on' : undefined}
+    ></div>
+  </aside>
+)}

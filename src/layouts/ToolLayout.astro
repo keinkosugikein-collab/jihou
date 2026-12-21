@@ -1,9 +1,13 @@
 ---
 // ツールのページ共通の並び。ツール本体（時計）は slot="top" で渡し、画面の一番上に置く。
-// 見出し → 時計 →（ここから下が説明）使い方 → 広告 → こんなときに → 仕組みと注意 → 広告 → FAQ → 他ページへのリンク
-// 広告は時計・秒読みのすぐ下と横には置かない（PC右側の広告も説明の横から始まる）。
+// 見出し → 時計 →（ここから下が説明）説明文 → 広告① → 使い方 → こんなときに → 広告② → 仕組みと注意 → FAQ
+// → 広告③ → 他ページへのリンク
+// 広告は1ページ3つまで。時計・タイマーの上と横、操作ボタンのすぐ下には置かない（①の前に説明文を1段落はさむ）。
+// 広告のオン・オフと番号は src/data/ads.ts。オフのときは枠もスクリプトも出さない。
 import Base from './Base.astro';
 import AdSlot from '../shared/AdSlot.astro';
+import AdsLoader from '../shared/AdsLoader.astro';
+import { ADS_ENABLED } from '../data/ads';
 import { getTool, getTools, ogImagePath, pagePath, type ContentPage } from '../data';
 import { getMessages } from '../i18n';
 
@@ -49,7 +53,6 @@ const jsonLd = [
   description={page.description}
   ogImage={ogImagePath(lang, page.slug)}
   jsonLd={jsonLd}
-  sidebar
 >
   <Fragment slot="top">
     <h1 class="page-title">{page.h1}</h1>
@@ -57,26 +60,27 @@ const jsonLd = [
   </Fragment>
 
   <p class="lead">{page.lead}</p>
+  <AdSlot position="after-tool" label={t.ad.label} />
   <section class="card">
     <h2>{t.page.howTo}</h2>
     <ol>{page.howTo.map((step) => <li>{step}</li>)}</ol>
   </section>
-  <AdSlot position="in-content" />
   <section class="card">
     <h2>{t.page.uses}</h2>
     {page.uses.map((use) => (<><h3>{use.title}</h3><p>{use.text}</p></>))}
   </section>
+  <AdSlot position="mid-content" label={t.ad.label} />
   {tool.notes.map((note) => (
     <section class="card">
       <h2>{note.heading}</h2>
       {note.body.map((text) => <p>{text}</p>)}
     </section>
   ))}
-  <AdSlot position="in-content" />
   <section class="card">
     <h2>{t.page.faq}</h2>
     {page.faq.map((item) => (<><h3>{item.q}</h3><p>{item.a}</p></>))}
   </section>
+  <AdSlot position="before-links" label={t.ad.label} />
 
   {tool.pages.length > 1 && (
     <nav aria-labelledby="related">
@@ -102,4 +106,5 @@ const jsonLd = [
       </ul>
     </nav>
   )}
+  {ADS_ENABLED && <AdsLoader />}
 </Base>

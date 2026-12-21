@@ -1,7 +1,6 @@
 ---
 import { getMessages, languages, defaultLanguage } from '../i18n';
 import { getLegalPages, getSlugs, getTools, ogImagePath, pagePath } from '../data';
-import AdSlot from '../shared/AdSlot.astro';
 import '../styles/global.css';
 import { ADSENSE_CLIENT } from '../config';
 
@@ -14,10 +13,8 @@ interface Props {
   ogImage?: string;
   jsonLd?: object[];
   noindex?: boolean;
-  /** PC右側の広告枠を置くか（上の slot="top"＝時計の横には来ない） */
-  sidebar?: boolean;
 }
-const { lang, title, description, slug, ogImage, jsonLd = [], noindex = false, sidebar = false } = Astro.props;
+const { lang, title, description, slug, ogImage, jsonLd = [], noindex = false } = Astro.props;
 const t = getMessages(lang);
 const url = (path: string) => new URL(path, Astro.site).href;
 const canonical = slug === undefined ? undefined : url(pagePath(lang, slug));
@@ -88,7 +85,6 @@ const navPages = getTools(lang).flatMap((tool) => tool.pages);
       <div class="top"><slot name="top" /></div>
       <div class="layout">
         <div class="content"><slot /></div>
-        {sidebar && <aside class="aside"><AdSlot position="sidebar" /></aside>}
       </div>
     </main>
     <footer class="site-footer">

@@ -12,7 +12,7 @@ Node.js 22.23.4 以上が必要です。
 | --- | --- |
 | `npm install` | 依存パッケージを入れる |
 | `npm run dev` | 開発サーバー（http://localhost:4321/ja/）。`/api/time` も動く |
-| `npm test` | 時刻の補正・秒読み・時報音・Worker・ポモドーロの時間の計算と記録・世界時計の時差とサマータイム・都市の一覧・インターバルの切り替わりと合図の予約・デジタル時計とアナログ時計の表示と共有URL・ページデータのテスト |
+| `npm test` | 時刻の補正・秒読み・時報音・Worker・ポモドーロの時間の計算と記録・世界時計の時差とサマータイム・都市の一覧・インターバルの切り替わりと合図の予約・デジタル時計とアナログ時計の表示と共有URL・広告の設定・ページデータのテスト |
 | `npm run check` | 型チェック |
 | `npm run build` | `dist/` に出力し、ページの登録漏れを確認する |
 | `npm run preview` | ビルド結果を本番と同じ形（wrangler dev：静的ファイル＋Worker）で確認（http://localhost:8787/ja/） |
@@ -49,7 +49,8 @@ Node.js 22.23.4 以上が必要です。
 | よくある発売時刻のボタン（10:00 など） | `src/tools/clock/Clock.astro` の `presets` |
 | 時報音の高さ・長さ | `src/shared/sound.ts` の `TONES` |
 | 測り直しの間隔・回数 | `src/shared/sync-client.ts` |
-| 広告枠 | `src/shared/AdSlot.astro`、置き場所は `src/layouts/ToolLayout.astro`、高さは `src/styles/global.css` の `.ad-*` |
+| 広告のオン・オフと広告ユニットの番号 | `src/data/ads.ts` |
+| 広告枠 | `src/shared/AdSlot.astro`（枠）・`src/shared/ads.ts`（読み込み）、置き場所は `src/layouts/ToolLayout.astro`、高さは `src/styles/global.css` の `.ad*` |
 | ポモドーロのタイトル・説明文・使い方・FAQ・「ポモドーロ・テクニックとは」 | `src/data/tools/pomodoro/ja.json` |
 | ポモドーロの初期の時間・変えられる範囲 | `src/tools/pomodoro/engine.ts` の `DEFAULT_SETTINGS`・`LIMITS` |
 | ポモドーロの終わりの音・環境音 | `src/tools/pomodoro/sound.ts` の `alarmNotes`・`noiseSamples` |
@@ -193,10 +194,16 @@ Node.js の版は `.nvmrc`（22.23.4）です。ビルドで違う版が使わ�
 
 ## 広告を入れるとき
 
-いまは `AdSlot` が高さだけを確保した空の場所です（説明文の「使い方」の後と「よくある質問」の前、PC幅1200px以上の右側）。
-時計と秒読みのすぐ下には置いていません。PCの右側の広告も、時計の枠より下（説明文の横）から始まります。全画面表示中は広告が出ません。
-審査のための確認用メタタグ（番号は `src/config.ts` の `ADSENSE_CLIENT`）と `public/ads.txt` は入れてあります（2026-12-18）。AdSense の審査に通ったら、`src/shared/AdSlot.astro` の中に広告コードを入れます。番号を変えるときは `ADSENSE_CLIENT` と `public/ads.txt` の両方を直してください（食い違うとテストが失敗します）。
-置き場所の方針は [docs/spec.md](docs/spec.md) の最後の章です。広告を足したら、ツールの操作ボタンの近くに広告が出ていないかスマホ幅でも確認してください。
+広告の枠は、ツールのページ（時報・チケット発売・時刻合わせ・117・デジタル時計・アナログ時計・ポモドーロ・世界時計・インターバル）に3つずつ用意してあります（2026-12-21）。①時計の下（間に説明文を1段落はさむ）、②説明文の途中、③相互リンクの上です。今はオフで、HTMLには何も出ません。
+
+アドセンスの審査に通ったら、次の2つを変えて公開します。
+
+1. `src/data/ads.ts` の `AD_SLOTS` に、アドセンスの管理画面で作った広告ユニットの番号（数字）を3つ入れる
+2. 同じファイルの `ADS_ENABLED` を `true` にする（`ADS_TEST` は `false` のまま）
+
+番号が空のまま `true` にすると、`npm run build` が止まります。自動広告（アンカー広告など）はコードでは有効にしていないので、管理画面の自動広告はオフのままにしてください。
+審査のための確認用メタタグ（番号は `src/config.ts` の `ADSENSE_CLIENT`）と `public/ads.txt` は入れてあります（2026-12-18）。番号を変えるときは両方を直してください（食い違うとテストが失敗します）。
+置き場所の方針と確認結果は [docs/spec.md](docs/spec.md) の最後の章です。広告を出したら、スマホ幅でもボタンの近くに広告が出ていないか確かめ、Lighthouse（モバイル）を測り直してください。
 
 ## 共有URLとプライバシー
 

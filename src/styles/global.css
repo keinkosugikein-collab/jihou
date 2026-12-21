@@ -60,7 +60,6 @@ h1, h2, h3 { line-height: 1.4; }
 .top { max-width: 960px; margin: 0 auto; padding: 0 12px; }
 .layout { max-width: 820px; margin: 0 auto; padding: 0 12px; }
 .content { min-width: 0; }
-.aside { display: none; }
 .page-title { text-align: center; font-size: 1rem; font-weight: 700; color: var(--muted); margin: 4px 0 8px; text-wrap: balance; }
 .lead { margin: 28px 0 0; }
 
@@ -87,20 +86,19 @@ h1, h2, h3 { line-height: 1.4; }
 .links a, .links span { display: block; padding: 8px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); text-decoration: none; font-size: .9rem; }
 .links span { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
 
-/* ---- 広告枠（高さだけ先に確保して画面がずれないようにする） ---- */
-.ad { display: flex; justify-content: center; margin: 28px 0; overflow: hidden; }
-.ad-in-content { height: 280px; }
-.ad-sidebar { height: 600px; width: 300px; position: sticky; top: 16px; }
+/* ---- 広告枠（src/data/ads.ts がオンのときだけ出る） ----
+   高さを先に取っておき、広告が後から入っても下の文章がずれないようにする。広告が来なかったらたたむ */
+.ad { margin: 40px 0; }
+.ad-label { margin: 0 0 4px; font-size: .75rem; line-height: 1.4; color: var(--muted); text-align: center; }
+.ad-box { height: 280px; overflow: hidden; }
+.ad-box > ins { display: block; width: 100%; height: 280px; }
+.ad-empty { display: none; }
+/* 全画面表示（代用の表示を含む）のあいだは見せない */
+html:has(.is-full, .is-pseudo-full) .ad { visibility: hidden; }
 
 .site-footer { text-align: center; font-size: .85rem; color: var(--muted); padding: 24px 12px 36px; }
 .site-footer ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; list-style: none; padding: 0; }
 .site-footer a { display: inline-block; padding: 6px 0; }
-
-/* PC幅：説明の右側に広告。時計（.top）は全幅なので、広告は時計の横には並ばない */
-@media (min-width: 1200px) {
-  .layout { max-width: 1144px; display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 24px; }
-  .aside { display: block; padding-top: 120px; }
-}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

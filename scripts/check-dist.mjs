@@ -4,6 +4,8 @@
 // - 各ページの OGP 画像がある
 // - すべての HTML にアドセンスの確認用メタタグがあり、ads.txt がある
 // - / を /ja/ へ301転送する設定（_redirects）がある
+// - 広告（src/data/ads.ts）：オフなら広告のスクリプトも枠も出ていない。オンなら番号がすべて入っていて、
+//   ツールのページに枠が3つずつあり、運営者情報などのページにはない
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -40,6 +42,28 @@ if (adsense) {
     }
   }
   if (!existsSync(join(dist, 'ads.txt'))) problems.push('ads.txt がない');
+}
+
+const adsSource = readFileSync(new URL('../src/data/ads.ts', import.meta.url), 'utf8');
+const adsEnabled = /export const ADS_ENABLED = true;/.test(adsSource);
+const files = readdirSync(dist, { recursive: true }).map((file) => relative(dist, join(dist, file)).split(sep).join('/'));
+if (!adsEnabled) {
+  for (const file of files.filter((f) => /\.(html|js)$/.test(f))) {
+    const text = readFileSync(join(dist, file), 'utf8');
+    if (/adsbygoogle|googlesyndication|class="ad /.test(text)) problems.push(`広告がオフなのに広告のコードがある: ${file}`);
+  }
+} else {
+  const slots = [...adsSource.matchAll(/'([a-z-]+)': '(\d*)'/g)];
+  if (slots.length !== 3 || slots.some(([, , id]) => !/^\d{6,}$/.test(id))) {
+    problems.push('広告がオンなのに、広告ユニットの番号（src/data/ads.ts の AD_SLOTS）が入っていない');
+  }
+  const toolPaths = [...built].filter((path) => !/^\/[a-z]+\/(about|privacy|contact)\/$/.test(path));
+  for (const path of built) {
+    const count = (readFileSync(join(dist, path, 'index.html'), 'utf8').match(/<aside class="ad /g) ?? []).length;
+    const want = toolPaths.includes(path) ? 3 : 0;
+    if (count !== want) problems.push(`広告枠が${count}つ（${want}つのはず）: ${path}`);
+  }
+  if (/class="ad /.test(readFileSync(join(dist, '404.html'), 'utf8'))) problems.push('404 に広告枠がある');
 }
 
 const redirects = join(dist, '_redirects');
