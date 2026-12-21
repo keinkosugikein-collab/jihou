@@ -1,6 +1,6 @@
 ---
 import { getMessages, languages, defaultLanguage } from '../i18n';
-import { getLegalPages, getSlugs, getTools, ogImagePath, pagePath } from '../data';
+import { getGroups, getLegalPages, getSlugs, ogImagePath, pagePath } from '../data';
 import '../styles/global.css';
 import { ADSENSE_CLIENT } from '../config';
 
@@ -20,8 +20,11 @@ const url = (path: string) => new URL(path, Astro.site).href;
 const canonical = slug === undefined ? undefined : url(pagePath(lang, slug));
 const image = url(ogImage ?? ogImagePath(lang, ''));
 const alternates = slug === undefined ? [] : languages.filter((l) => getSlugs(l).includes(slug));
-// ヘッダーのメニュー：全ツールのページ
-const navPages = getTools(lang).flatMap((tool) => tool.pages);
+// ヘッダーのメニューとフッター：グループごとの全ツールのページ（src/data/groups と各ツールの "group"）
+const groups = getGroups(lang).map((group) => {
+  const pages = group.tools.flatMap((tool) => tool.pages);
+  return { ...group, pages, current: pages.some((p) => p.slug === slug) };
+});
 ---
 <!doctype html>
 <html lang={t.meta.lang}>
@@ -58,24 +61,40 @@ const navPages = getTools(lang).flatMap((tool) => tool.pages);
         <b>{t.site.name}</b>
         <small>{t.site.nameJa}</small>
       </a>
-      {navPages.length > 1 && (
+      {groups.length > 0 && (
         <Fragment>
-          {/* 広い画面は横並び、狭い画面は「メニュー▼」（表示の切り替えは CSS） */}
-          <nav class="tool-nav" aria-label={t.nav.pages}>
+          {/* 広い画面はグループ名を横に並べ、押すとそのグループのツールが出る。狭い画面は「メニュー▼」1つに
+              グループの見出しつきで全ツール（切り替えは CSS）。ツールが増えてもヘッダーの幅は変わらない。
+              リンクはすべて HTML の <a>。開閉は details（外側を押す・Esc で閉じるのは shared/tool-menu.ts） */}
+          <nav class="group-nav" aria-label={t.nav.pages}>
             <ul>
-              {navPages.map((p) => (
-                <li><a href={pagePath(lang, p.slug)} aria-current={p.slug === slug ? 'page' : undefined}>{p.navLabel}</a></li>
+              {groups.map((group) => (
+                <li>
+                  <details class="menu" data-menu>
+                    <summary class={group.current ? 'is-current' : undefined}>{group.label}</summary>
+                    <ul class="menu-panel">
+                      {group.pages.map((p) => (
+                        <li><a href={pagePath(lang, p.slug)} aria-current={p.slug === slug ? 'page' : undefined}>{p.navLabel}</a></li>
+                      ))}
+                    </ul>
+                  </details>
+                </li>
               ))}
             </ul>
           </nav>
-          <details class="tool-menu">
+          <details class="menu menu-all" data-menu>
             <summary>{t.nav.menu}</summary>
-            <nav aria-label={t.nav.pages}>
-              <ul>
-                {navPages.map((p) => (
-                  <li><a href={pagePath(lang, p.slug)} aria-current={p.slug === slug ? 'page' : undefined}>{p.navLabel}</a></li>
-                ))}
-              </ul>
+            <nav class="menu-panel" aria-label={t.nav.pages}>
+              {groups.map((group) => (
+                <Fragment>
+                  <p class="menu-heading" id={`menu-${group.id}`}>{group.label}</p>
+                  <ul aria-labelledby={`menu-${group.id}`}>
+                    {group.pages.map((p) => (
+                      <li><a href={pagePath(lang, p.slug)} aria-current={p.slug === slug ? 'page' : undefined}>{p.navLabel}</a></li>
+                    ))}
+                  </ul>
+                </Fragment>
+              ))}
             </nav>
           </details>
         </Fragment>
@@ -88,7 +107,19 @@ const navPages = getTools(lang).flatMap((tool) => tool.pages);
       </div>
     </main>
     <footer class="site-footer">
-      <nav aria-label={t.nav.footerLabel}>
+      {groups.length > 0 && (
+        <nav class="footer-tools" aria-label={t.nav.tools}>
+          {groups.map((group) => (
+            <div>
+              <p class="footer-heading" id={`footer-${group.id}`}>{group.label}</p>
+              <ul aria-labelledby={`footer-${group.id}`}>
+                {group.pages.map((p) => <li><a href={pagePath(lang, p.slug)}>{p.navLabel}</a></li>)}
+              </ul>
+            </div>
+          ))}
+        </nav>
+      )}
+      <nav class="footer-legal" aria-label={t.nav.footerLabel}>
         <ul>
           {getLegalPages(lang).map((p) => <li><a href={pagePath(lang, p.slug)}>{t.nav[p.slug as 'about' | 'privacy' | 'contact']}</a></li>)}
         </ul>

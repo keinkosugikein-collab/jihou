@@ -2,6 +2,7 @@
   "label": "インターバルタイマー",
   "relatedHeading": "インターバルタイマー",
   "order": 4,
+  "group": "timer",
   "notes": [
     {
       "heading": "時間の計り方と保存について",

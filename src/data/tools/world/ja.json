@@ -2,6 +2,7 @@
   "label": "世界時計",
   "relatedHeading": "世界時計",
   "order": 3,
+  "group": "clock",
   "notes": [
     {
       "heading": "時差とサマータイム",

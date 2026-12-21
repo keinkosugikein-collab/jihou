@@ -2,6 +2,7 @@
   "label": "大きく映す時計",
   "relatedHeading": "大きく映す時計",
   "order": 1.5,
+  "group": "clock",
   "notes": [
     {
       "heading": "時刻の正確さの仕組み",

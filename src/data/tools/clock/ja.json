@@ -2,6 +2,7 @@
   "label": "時報",
   "relatedHeading": "用途別の時報",
   "order": 1,
+  "group": "chime",
   "notes": [
     {
       "heading": "時刻の取り方と誤差",

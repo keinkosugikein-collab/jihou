@@ -28,31 +28,40 @@ h1, h2, h3 { line-height: 1.4; }
 .logo { display: inline-flex; align-items: baseline; gap: 8px; text-decoration: none; color: var(--ink); }
 .logo b { font-family: var(--digits); font-size: 1.45rem; font-weight: 700; letter-spacing: .02em; }
 .logo small { font-size: .8rem; color: var(--muted); }
-.tool-nav ul { display: flex; gap: 4px; list-style: none; margin: 0; padding: 0; }
-.tool-nav a { display: block; padding: 6px 12px; border-radius: 8px; color: var(--ink); font-size: .9rem; text-decoration: none; }
-.tool-nav a:hover { background: var(--accent-soft); }
-.tool-nav a[aria-current] { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
-/* 狭い画面：メニューを「メニュー▼」にたたんで1段に収め、ヘッダーの高さ（56px）を変えない */
-.tool-menu { display: none; position: relative; }
-.tool-menu summary {
-  list-style: none; cursor: pointer; min-height: 40px; padding: 0 14px; display: flex; align-items: center; gap: 6px;
-  border: 1px solid var(--line); border-radius: 8px; background: var(--card); font-size: .9rem;
+.site-header { flex-wrap: nowrap; }
+/* メニュー：グループ名（広い画面）と「メニュー▼」（狭い画面）。どちらも details で開閉する */
+.group-nav > ul { display: flex; gap: 4px; list-style: none; margin: 0; padding: 0; }
+.menu { position: relative; }
+.menu > summary {
+  list-style: none; cursor: pointer; min-height: 40px; padding: 0 12px; display: flex; align-items: center; gap: 6px;
+  border-radius: 8px; color: var(--ink); font-size: .9rem; white-space: nowrap; user-select: none;
 }
-.tool-menu summary::-webkit-details-marker { display: none; }
-.tool-menu summary::after { content: "▼"; font-size: .6rem; color: var(--muted); }
-.tool-menu[open] summary::after { content: "▲"; }
-.tool-menu nav {
-  position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; min-width: 220px; padding: 6px;
-  background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px #16233f1f;
+.menu > summary::-webkit-details-marker { display: none; }
+.menu > summary::after { content: "▼"; font-size: .6rem; color: var(--muted); }
+.menu[open] > summary::after { content: "▲"; }
+.menu > summary:hover, .menu[open] > summary { background: var(--accent-soft); }
+/* 今いるページのグループ */
+.menu > summary.is-current { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+.menu-all > summary { padding: 0 14px; border: 1px solid var(--line); background: var(--card); }
+/* 開いた一覧。画面に収まらないときは一覧の中だけスクロールする */
+.menu-panel {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; min-width: 220px; max-width: calc(100vw - 24px);
+  max-height: calc(100svh - 80px); overflow-y: auto; overscroll-behavior: contain;
+  margin: 0; padding: 6px; list-style: none; background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+  box-shadow: 0 8px 24px #16233f1f;
 }
-.tool-menu ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
-.tool-menu a { display: block; padding: 9px 12px; border-radius: 6px; color: var(--ink); text-decoration: none; }
-.tool-menu a[aria-current] { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
-/* メニューが9項目で幅約1,110px（スクロールバー込み）が要るため、1139px以下はたたむ（ヘッダーが2段にならないように。字体の差の余裕を見る） */
-@media (max-width: 1139px) {
-  .site-header { flex-wrap: nowrap; }
-  .tool-nav { display: none; }
-  .tool-menu { display: block; }
+.menu-panel ul { list-style: none; margin: 0; padding: 0; }
+.menu-panel, .menu-panel ul { display: grid; gap: 2px; }
+.menu-panel a { display: block; padding: 9px 12px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.menu-panel a:hover { background: var(--bg); }
+.menu-panel a[aria-current] { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+.menu-heading { margin: 8px 12px 0; font-size: .75rem; font-weight: 700; color: var(--muted); }
+.menu-heading:first-child { margin-top: 4px; }
+.menu-all { display: none; }
+/* グループ名3つとロゴが1行に収まらない幅（約400px＋余白）は「メニュー▼」1つにする。ツールの数には関係しない */
+@media (max-width: 519px) {
+  .group-nav { display: none; }
+  .menu-all { display: block; }
 }
 
 /* ---- 本文の並び ---- */
@@ -82,6 +91,8 @@ h1, h2, h3 { line-height: 1.4; }
 .card h3 { font-size: 1rem; margin-bottom: 0; }
 .card h3 + p { margin-top: 4px; }
 .content > nav h2 { font-size: 1.05rem; }
+.links-heading { margin: 14px 0 0; font-size: .85rem; font-weight: 700; color: var(--muted); }
+.links-heading + .links { margin-top: 6px; }
 .links { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; list-style: none; }
 .links a, .links span { display: block; padding: 8px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); text-decoration: none; font-size: .9rem; }
 .links span { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
@@ -97,8 +108,16 @@ h1, h2, h3 { line-height: 1.4; }
 html:has(.is-full, .is-pseudo-full) .ad { visibility: hidden; }
 
 .site-footer { text-align: center; font-size: .85rem; color: var(--muted); padding: 24px 12px 36px; }
-.site-footer ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; list-style: none; padding: 0; }
+.footer-legal ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; list-style: none; padding: 0; }
 .site-footer a { display: inline-block; padding: 6px 0; }
+/* フッターの全ツールへのリンク（グループごとの列） */
+.footer-tools {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px 24px;
+  max-width: 640px; margin: 0 auto 8px; padding-bottom: 12px; border-bottom: 1px solid var(--line); text-align: left;
+}
+.footer-heading { margin: 0; font-weight: 700; color: var(--ink); }
+.footer-tools ul { list-style: none; margin: 0; padding: 0; }
+.footer-tools a { padding: 4px 0; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

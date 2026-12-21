@@ -2,6 +2,7 @@
   "label": "ポモドーロタイマー",
   "relatedHeading": "ポモドーロタイマー",
   "order": 2,
+  "group": "timer",
   "notes": [
     {
       "heading": "ポモドーロ・テクニックとは",

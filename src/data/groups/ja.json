@@ -1,0 +1,5 @@
+[
+  { "id": "chime", "label": "時報" },
+  { "id": "clock", "label": "時計" },
+  { "id": "timer", "label": "タイマー" }
+]

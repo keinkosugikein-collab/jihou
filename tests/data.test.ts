@@ -45,6 +45,18 @@ for (const lang of langs) {
     }
   });
 
+  test(`${lang}: どのツールもメニューのグループに入っている（グループは時報・時計・タイマー）`, () => {
+    const groups = read(`src/data/groups/${lang}.json`).map((g: { id: string }) => g.id);
+    assert.deepEqual(groups, ['chime', 'clock', 'timer']);
+    for (const [i, tool] of tools.entries()) {
+      assert.ok(groups.includes(tool.group), `${toolIds[i]} のグループ「${tool.group}」がない`);
+    }
+    const byGroup = (g: string) => toolIds.filter((_, i) => tools[i].group === g).sort();
+    assert.deepEqual(byGroup('chime'), ['clock']);
+    assert.deepEqual(byGroup('clock'), ['display', 'world']);
+    assert.deepEqual(byGroup('timer'), ['interval', 'pomodoro']);
+  });
+
   test(`${lang}: ポモドーロは1ページ（言葉だけ変えた別ページは作らない）`, () => {
     const slugs = read(`src/data/tools/pomodoro/${lang}.json`).pages.map((p: { slug: string }) => p.slug);
     assert.deepEqual(slugs, ['pomodoro']);

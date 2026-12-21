@@ -1,5 +1,6 @@
-// サイトの全ページの一覧。sitemap・言語版リンク・ヘッダーのメニュー・ページ間リンクはすべてここから作る。
-// ツール: tools/<ツール名>/<言語>.json　　法務ページ: legal/<言語>.json
+// サイトの全ページの一覧。sitemap・言語版リンク・ヘッダーのメニュー・ページ間リンク・フッターはすべてここから作る。
+// ツール: tools/<ツール名>/<言語>.json　　グループ: groups/<言語>.json　　法務ページ: legal/<言語>.json
+// 新しいツールは tools/ に1つ足し、"group" にグループの id を書けば、メニュー・ページ下のリンク・フッターに入る。
 
 /** どのツールのページにもある内容 */
 export interface ContentPage {
@@ -23,8 +24,10 @@ export interface Tool<P extends ContentPage = ContentPage> {
   label: string;
   /** 同じツールの用途ページ一覧の見出し */
   relatedHeading: string;
-  /** ツールを並べる順 */
+  /** ツールを並べる順（グループの中の順） */
   order: number;
+  /** メニューのグループの id（groups/<言語>.json） */
+  group: string;
   /** どのページにも載せる説明（時刻の仕組み・注意など） */
   notes: { heading: string; body: string[] }[];
   /** 先頭がそのツールの代表ページ */
@@ -47,8 +50,15 @@ export interface LegalPage {
   }[];
 }
 
+/** メニューのグループ。並び順はファイルの順 */
+export interface Group {
+  id: string;
+  label: string;
+}
+
 const toolFiles = import.meta.glob<Tool>('./tools/*/*.json', { eager: true, import: 'default' });
 const legalFiles = import.meta.glob<LegalPage[]>('./legal/*.json', { eager: true, import: 'default' });
+const groupFiles = import.meta.glob<Group[]>('./groups/*.json', { eager: true, import: 'default' });
 
 export const getTools = (lang: string) =>
   Object.entries(toolFiles)
@@ -59,6 +69,14 @@ export const getTools = (lang: string) =>
 export function getTool<P extends ContentPage>(lang: string, id: string) {
   return toolFiles[`./tools/${id}/${lang}.json`] as Tool<P> | undefined;
 }
+
+/** グループごとのツール（ツールのないグループは除く）。メニュー・ページ下のリンク・フッターで使う */
+export const getGroups = (lang: string) => {
+  const tools = getTools(lang);
+  return (groupFiles[`./groups/${lang}.json`] ?? [])
+    .map((group) => ({ ...group, tools: tools.filter((tool) => tool.group === group.id) }))
+    .filter((group) => group.tools.length > 0);
+};
 
 export const getLegalPages = (lang: string) => legalFiles[`./legal/${lang}.json`] ?? [];
 

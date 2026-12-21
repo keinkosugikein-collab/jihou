@@ -8,7 +8,7 @@ import Base from './Base.astro';
 import AdSlot from '../shared/AdSlot.astro';
 import AdsLoader from '../shared/AdsLoader.astro';
 import { ADS_ENABLED } from '../data/ads';
-import { getTool, getTools, ogImagePath, pagePath, type ContentPage } from '../data';
+import { getGroups, getTool, ogImagePath, pagePath, type ContentPage } from '../data';
 import { getMessages } from '../i18n';
 
 interface Props {
@@ -19,7 +19,17 @@ interface Props {
 const { lang, tool: toolId, page } = Astro.props;
 const t = getMessages(lang);
 const tool = getTool(lang, toolId)!;
-const otherTools = getTools(lang).filter((x) => x.id !== toolId);
+// ほかのツールへのリンク：メニューと同じグループごとに見出しをつける。1ページのツールはツール名、複数ページのツールはページ名
+const otherGroups = getGroups(lang)
+  .map((group) => ({
+    ...group,
+    links: group.tools
+      .filter((x) => x.id !== toolId)
+      .flatMap((x) => x.pages.length === 1
+        ? [{ href: pagePath(lang, x.pages[0]!.slug), label: x.label }]
+        : x.pages.map((p) => ({ href: pagePath(lang, p.slug), label: p.navLabel }))),
+  }))
+  .filter((group) => group.links.length > 0);
 const url = new URL(pagePath(lang, page.slug), Astro.site).href;
 
 const jsonLd = [
@@ -96,14 +106,17 @@ const jsonLd = [
       </ul>
     </nav>
   )}
-  {otherTools.length > 0 && (
+  {otherGroups.length > 0 && (
     <nav aria-labelledby="other-tools">
       <h2 id="other-tools">{t.page.otherTools}</h2>
-      <ul class="links">
-        {otherTools.flatMap((x) => x.pages.length === 1
-          ? [<li><a href={pagePath(lang, x.pages[0]!.slug)}>{x.label}</a></li>]
-          : x.pages.map((p) => <li><a href={pagePath(lang, p.slug)}>{p.navLabel}</a></li>))}
-      </ul>
+      {otherGroups.map((group) => (
+        <Fragment>
+          <h3 class="links-heading" id={`other-${group.id}`}>{group.label}</h3>
+          <ul class="links" aria-labelledby={`other-${group.id}`}>
+            {group.links.map((link) => <li><a href={link.href}>{link.label}</a></li>)}
+          </ul>
+        </Fragment>
+      ))}
     </nav>
   )}
   {ADS_ENABLED && <AdsLoader />}
