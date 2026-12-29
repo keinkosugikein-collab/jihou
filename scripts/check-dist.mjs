@@ -22,6 +22,12 @@ const built = new Set(
 );
 
 const problems = [];
+// 【試験用・公開前に外す】音の試験のページ。検索に載せないこと・main に入れないことだけ確かめて、ほかの確認からは外す
+const TEST_PAGE = 'test/ticket-sound/index.html';
+if (built.delete('/test/ticket-sound/')) {
+  if (!readFileSync(join(dist, TEST_PAGE), 'utf8').includes('<meta name="robots" content="noindex')) problems.push('試験用ページに noindex がない');
+  if (process.env.WORKERS_CI_BRANCH === 'main') problems.push('試験用ページが残ったまま main で公開しようとしている');
+}
 for (const path of listed) if (!built.has(path)) problems.push(`sitemap にあるのに出力がない: ${path}`);
 for (const path of built) if (!listed.has(path)) problems.push(`出力されたが src/data に登録がない: ${path}`);
 for (const path of built) {
@@ -35,7 +41,7 @@ const adsense = readFileSync(new URL('../src/config.ts', import.meta.url), 'utf8
 if (adsense) {
   const htmlFiles = readdirSync(dist, { recursive: true })
     .map((file) => relative(dist, join(dist, file)).split(sep).join('/'))
-    .filter((file) => file.endsWith('.html'));
+    .filter((file) => file.endsWith('.html') && file !== TEST_PAGE);
   for (const file of htmlFiles) {
     if (!readFileSync(join(dist, file), 'utf8').includes(`<meta name="google-adsense-account" content="${adsense}">`)) {
       problems.push(`アドセンスの確認用メタタグがない: ${file}`);

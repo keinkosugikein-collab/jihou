@@ -1,18 +1,13 @@
 // 時報音。Web Audio で合成する（音声ファイルを読み込まない）。
 // 鳴らす時刻は AudioContext の時計で先に予約するので、タブが裏にあって画面の更新が止まっていても時刻どおりに鳴る。
 import type { ChimeEvent } from './chime.ts';
+import { TONES } from './tones.ts';
 
 /** off: 利用者がOFF　on: 鳴らせる　blocked: ONだがブラウザが音を止めている（ボタン操作が必要）　unsupported: 鳴らせない */
 export type SoundState = 'off' | 'on' | 'blocked' | 'unsupported';
 
 const AudioContextClass: typeof AudioContext | undefined =
   typeof window === 'undefined' ? undefined : (window.AudioContext ?? (window as any).webkitAudioContext);
-
-/** 短い音（ピッ）と長い音（ポーン）。時報でよく使われる 440Hz と 880Hz */
-const TONES = {
-  pip: { frequency: 440, length: 0.12, volume: 0.25 },
-  long: { frequency: 880, length: 1.2, volume: 0.25 },
-} as const;
 
 export class ChimePlayer {
   private context?: AudioContext;
