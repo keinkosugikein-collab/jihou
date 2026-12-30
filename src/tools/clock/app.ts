@@ -4,6 +4,7 @@
 // - 画面の更新は 0.1秒の桁が変わる瞬間だけ（1秒に10回）。変わった数字だけを書き換える
 // - タブが裏にあるときは画面を書き換えず、時報音の予約だけ続ける
 // - サーバーへの問い合わせは数分に1回（sync-client.ts）
+import { TRACK_TAIL_MS, trackWindow } from '../../shared/chime-track.ts';
 import { planChimes, sanitizeChime, type ChimeSettings } from '../../shared/chime.ts';
 import { countdown, formatReleaseHash, parseReleaseHash } from '../../shared/countdown.ts';
 import { format } from '../../shared/format.ts';
@@ -13,6 +14,7 @@ import { SilentModeOverride, isAppleMobile } from '../../shared/silent-mode.ts';
 import { ChimePlayer } from '../../shared/sound.ts';
 import { load, save } from '../../shared/storage.ts';
 import { TimeSync } from '../../shared/sync-client.ts';
+import { TrackPlayer } from '../../shared/track-player.ts';
 import { setupWakeLock } from '../../shared/wake-lock.ts';
 import { wallNow } from '../../shared/wall.ts';
 import type { ClockConfig } from './types.ts';
@@ -45,6 +47,8 @@ const sync = new TimeSync(() => {
   renderStatus(performance.now());
   // 基準が変わったので、時報音を予約し直す
   player.cancel();
+  // 時計が大きく戻って音声の範囲を外れたら、作り直す（裏にいる間は作り直さない）
+  if (track.outOfRange && !document.hidden) prepareTrack();
   restartTick();
 });
 
@@ -89,6 +93,7 @@ function onSecond(p: JstParts, perf: number) {
     hands.s.setAttribute('transform', `rotate(${p.second * 6})`);
   }
   renderStatus(perf);
+  if (config.background) renderSound(); // 30分前になったら、準備のボタンを出す
 }
 
 /** 誤差を 0.01秒単位で切り上げて表示する */
@@ -176,6 +181,7 @@ function setRelease(value: number | null, { fromUser = true, fillInputs = true }
   cdUrlBox.hidden = true;
   renderTarget();
   player.cancel();
+  prepareTrack();
   restartTick();
 }
 
@@ -241,6 +247,40 @@ const player = new ChimePlayer(load<boolean>(SOUND_KEY) ?? false, () => {
 // 「マナーモードでも鳴らす」（iPhone・iPad だけ表示。shared/silent-mode.ts）
 const appleMobile = isAppleMobile();
 const silentMode = new SilentModeOverride();
+
+// 発売時刻の音は、ほかのタブ・アプリを表示している間も鳴るように、発売時刻まで続く1本の音声で鳴らす（チケットのページだけ）
+const resumeButton = must<HTMLButtonElement>('resume');
+const trackNote = el('track-note');
+const track = new TrackPlayer({
+  now: () => sync.now(),
+  onChange: () => {
+    player.cancel(); // 音声が受け持つ時刻が変わったので、予約し直す（二重に鳴らさない）
+    if (track.active) silentMode.suspend();
+    else applySilentMode();
+    renderSound();
+    restartTick();
+  },
+});
+const trackNeed = () => (config.background && player.enabled ? trackWindow(sync.now(), chime, release) : 'none');
+
+/** 発売時刻・設定・ON/OFF が変わったとき、音声を作り直す。できるだけボタン操作の中で呼ぶ */
+function prepareTrack() {
+  if (!config.background) return;
+  if (trackNeed() === 'open') {
+    const endAt = release! + TRACK_TAIL_MS;
+    track.prepare(planChimes(sync.now(), endAt, chime, release), endAt);
+  } else {
+    track.stop();
+  }
+}
+
+/** 止まった音を戻す。止まっていた音声は続きから、なければ作る */
+function resumeSound() {
+  if (player.needsGesture) void player.unlock();
+  if (track.state === 'stopped') track.resume();
+  else if (!track.active) prepareTrack();
+}
+resumeButton.addEventListener('click', resumeSound);
 const silentInput = must<HTMLInputElement>('silent');
 let silentPref = appleMobile && (load<boolean>(SILENT_KEY) ?? false);
 must('silent-box').hidden = !appleMobile;
@@ -252,30 +292,57 @@ let releaseTimer = 0;
 /** ボタン操作の中で呼ぶ。設定がオンで、音を鳴らすときだけ「再生」の扱いにする（音楽を止めることがあるため） */
 function applySilentMode(forTest = false) {
   clearTimeout(releaseTimer);
-  if (silentPref && (player.enabled || forTest)) silentMode.engage();
+  if (track.active) silentMode.suspend(); // 音声を流している間は、それだけで「再生」の扱いになる
+  else if (silentPref && (player.enabled || forTest)) silentMode.engage();
   else silentMode.release();
 }
 
 function renderSound() {
-  const state = player.state;
+  const need = trackNeed();
+  // 音声が受け持っている間は、Web Audio が止まっていても鳴る
+  const state = track.active ? 'on' : player.state;
   soundButton.textContent = state === 'blocked' ? ms.unlock : state === 'on' ? ms.on : ms.off;
   soundButton.setAttribute('aria-pressed', String(state === 'on'));
   soundButton.disabled = state === 'unsupported';
-  say(soundNote,
-    state === 'blocked' ? ms.blocked
+  const stopped = player.lost || track.state === 'stopped';
+  const text = (template: string) => {
+    const p = jstParts(release ?? 0);
+    return format(template, { time: `${pad2(p.hour)}:${pad2(p.minute)}:${pad2(p.second)}` });
+  };
+  // 止まったとき・発売の30分前になって音声を作れるようになったときに、大きなボタンを出す
+  const prepare = state === 'on' && need === 'open' && track.state === 'none';
+  resumeButton.hidden = track.active || !(stopped || prepare);
+  setText(resumeButton, stopped ? ms.lost : text(ms.track.prepare));
+  if (trackNote) {
+    note(trackNote,
+      track.state === 'starting' ? text(ms.track.starting)
+      : track.state === 'ready' ? text(ms.track.ready)
+      : state !== 'on' ? ''
+      : need === 'near' ? text(ms.track.near)
+      : need === 'early' ? ms.track.early
+      : '');
+  }
+  note(soundNote,
+    state === 'blocked' ? (stopped ? '' : ms.blocked)
     : state === 'unsupported' ? ms.unsupported
-    : state === 'on' && silentHint && !silentPref ? ms.silentHint
+    : state === 'on' && silentHint && !silentPref && !track.active && !stopped ? ms.silentHint
     : '');
+}
+/** 毎秒呼んでも、変わったときだけ書き換える（読み上げが繰り返されないように） */
+function note(node: HTMLElement, text: string) {
+  if (node.textContent !== text || node.hidden === !!text) say(node, text);
 }
 
 soundButton.addEventListener('click', async () => {
-  if (player.state === 'on') {
+  if (track.active || player.state === 'on') {
     player.setEnabled(false);
+    track.stop();
     applySilentMode();
   } else {
     player.setEnabled(true);
     silentHint = appleMobile;
     applySilentMode(); // 音を出せる状態にする前に、扱いを切り替えておく
+    prepareTrack();
     await player.unlock();
   }
   save(SOUND_KEY, player.enabled);
@@ -295,12 +362,16 @@ silentInput.addEventListener('change', () => {
 });
 
 // ブラウザが音を止めているときは、どこかを操作したついでに有効にする
-const unlockOnGesture = () => {
-  if (silentPref && player.enabled && silentMode.needsGesture) silentMode.engage();
-  if (player.state === 'blocked') void player.unlock();
+const unlockOnGesture = (event: Event) => {
+  // この2つのボタンは、押したときの表示どおりにボタン側で処理する
+  if ([soundButton, resumeButton].some((button) => button.contains(event.target as Node))) return;
+  if (silentPref && player.enabled && silentMode.needsGesture && !track.active) silentMode.engage();
+  // iPhone で裏から戻ったあとの作り直しは、指を置いただけでは音を出せないので、押したときだけ行う
+  if (player.state === 'blocked' || (player.needsGesture && event.type === 'click')) void player.unlock();
 };
 addEventListener('pointerdown', unlockOnGesture, { capture: true });
 addEventListener('keydown', unlockOnGesture, { capture: true });
+addEventListener('click', unlockOnGesture, { capture: true });
 
 const minuteInput = must<HTMLInputElement>('chime-minute');
 const releaseSelect = must<HTMLSelectElement>('chime-release');
@@ -310,6 +381,7 @@ const onChimeChange = () => {
   chime = sanitizeChime({ minute: minuteInput.checked, release: Number(releaseSelect.value) }, chime);
   save(CHIME_KEY, chime);
   player.cancel();
+  prepareTrack();
   restartTick();
 };
 minuteInput.addEventListener('change', onChimeChange);
@@ -319,7 +391,7 @@ releaseSelect.addEventListener('change', onChimeChange);
 function pumpChimes(now: number, perf: number) {
   if (player.state !== 'on') return;
   const ahead = document.hidden ? 15 * 60_000 : 3000;
-  player.schedule(planChimes(now, now + ahead, chime, release), (at) => perf + (at - now));
+  player.schedule(planChimes(now, now + ahead, chime, release).filter(({ at }) => !track.owns(at)), (at) => perf + (at - now));
 }
 
 // ---- アナログ時計（時刻合わせのページだけ） ----
@@ -353,6 +425,7 @@ function tick() {
   sync.check(perf);
   const now = sync.now(perf);
   if (!document.hidden) render(now, perf);
+  track.check();
   pumpChimes(now, perf);
   // 次の 0.1秒の切り替わりの直後に起きる（裏にあるときは1秒ごと）
   timer = setTimeout(tick, document.hidden ? 1000 : 100 - (now % 100) + 1);
@@ -365,8 +438,10 @@ function restartTick() {
 
 document.addEventListener('visibilitychange', () => {
   last = {};
+  if (!document.hidden) track.back();
   restartTick();
 });
+addEventListener('pageshow', (e) => { if (e.persisted) track.back(); });
 
 fillInputsFrom(release);
 renderTarget();

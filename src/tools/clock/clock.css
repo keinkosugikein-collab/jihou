@@ -54,6 +54,7 @@
 
 .clock-controls { margin: 4px 0 2px; }
 .clock-note { margin: 6px 0 0; font-size: .85rem; color: var(--warn); }
+.clock-ready { margin: 8px 0 0; font-size: 1rem; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
 
 /* 設定パネル */
 .clock-panels { display: grid; gap: 8px; margin-top: 12px; text-align: left; }

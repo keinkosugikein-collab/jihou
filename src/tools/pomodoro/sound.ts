@@ -3,6 +3,7 @@
 //
 // 終わりの音は、AudioContext の時計で終わる時刻に先に予約する。タブが裏にあって画面の更新が止まっていても、
 // 時刻どおりに鳴る（時報のページと同じ仕組み）。
+import { AudioKeeper } from '../../shared/audio-keeper.ts';
 
 export type AlarmKind = 'jihou' | 'pon' | 'chime';
 export const ALARM_KINDS: readonly AlarmKind[] = ['jihou', 'pon', 'chime'];
@@ -73,14 +74,11 @@ export function noiseSamples(kind: Exclude<NoiseKind, 'off'>, length: number, ra
   return out;
 }
 
-const AudioContextClass: typeof AudioContext | undefined =
-  typeof window === 'undefined' ? undefined : (window.AudioContext ?? (window as any).webkitAudioContext);
-
 /** off: 時報音OFF　on: 鳴らせる　blocked: ONだがブラウザが音を止めている（操作が必要）　unsupported: 鳴らせない */
 export type SoundState = 'off' | 'on' | 'blocked' | 'unsupported';
 
 export class PomodoroAudio {
-  private context?: AudioContext;
+  private keeper: AudioKeeper;
   private alarm?: { key: number; nodes: AudioScheduledSourceNode[]; when: number };
   private noise?: { source: AudioBufferSourceNode; gain: GainNode; kind: NoiseKind };
   private buffers = new Map<NoiseKind, AudioBuffer>();
@@ -97,57 +95,51 @@ export class PomodoroAudio {
     onStateChange: () => void,
   ) {
     this.onStateChange = onStateChange;
+    this.keeper = new AudioKeeper({
+      onChange: () => {
+        if (!this.running) this.cancelAlarm();
+        this.onStateChange();
+      },
+      onReplace: () => { this.noise = undefined; },
+    });
     this.alarmEnabled = init.alarmEnabled;
     this.alarmKind = init.alarmKind;
     this.alarmVolume = init.alarmVolume;
     this.noiseVolume = init.noiseVolume;
   }
 
+  private get context(): AudioContext | undefined {
+    return this.keeper.context;
+  }
+
   get supported(): boolean {
-    return !!AudioContextClass;
+    return this.keeper.supported;
   }
 
   /** 終わりの音の状態（ボタンの表示に使う） */
   get state(): SoundState {
-    if (!AudioContextClass) return 'unsupported';
+    if (!this.supported) return 'unsupported';
     if (!this.alarmEnabled) return 'off';
     return this.running ? 'on' : 'blocked';
   }
 
   get running(): boolean {
-    return this.context?.state === 'running';
+    return this.keeper.running;
   }
 
-  private ensureContext(): AudioContext | undefined {
-    if (!this.context && AudioContextClass) {
-      try {
-        this.context = new AudioContextClass();
-        this.context.addEventListener('statechange', () => {
-          if (this.context!.state !== 'running') this.cancelAlarm();
-          this.onStateChange();
-        });
-      } catch {
-        return undefined;
-      }
-    }
-    return this.context;
+  /** 鳴っていた音が止まり、操作がないと戻せない */
+  get lost(): boolean {
+    return this.keeper.lost;
+  }
+
+  /** ボタン操作のときに unlock() した方がよい */
+  get needsGesture(): boolean {
+    return !this.running || this.keeper.suspect;
   }
 
   /** 音を出せる状態にする。ブラウザの制限があるため、ボタン操作の中で呼ぶ */
-  async unlock(): Promise<void> {
-    const context = this.ensureContext();
-    if (!context) return;
-    try {
-      // iPhone は、操作の中で一度音（無音でよい）を鳴らすと、以後は予約した音も鳴る
-      const source = context.createBufferSource();
-      source.buffer = context.createBuffer(1, 1, 22050);
-      source.connect(context.destination);
-      source.start();
-      if (context.state !== 'running') await context.resume();
-    } catch {
-      /* 鳴らせないときは blocked のまま */
-    }
-    this.onStateChange();
+  unlock(): Promise<void> {
+    return this.keeper.unlock();
   }
 
   /** performance.now() の時刻 perf に、スピーカーから音が出るような AudioContext の時刻 */

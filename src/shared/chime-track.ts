@@ -2,7 +2,7 @@
 //
 // iPhone の Safari は、ページが裏に回ると Web Audio を止めるが、<audio> 要素の再生は続ける（音楽と同じ扱い）。
 // そこで、始める時刻から鳴らす時刻までの無音も含めた音声を作り、最初から最後まで流しっぱなしにする。
-import type { ChimeEvent } from './chime.ts';
+import type { ChimeEvent, ChimeSettings } from './chime.ts';
 import { TONES } from './tones.ts';
 
 /** 時報音は 440Hz と 880Hz なので、8kHz で足りる。16bit・モノラルで1分あたり 0.96MB */
@@ -51,3 +51,17 @@ export function chimeTrack(events: readonly ChimeEvent[], startAt: number, endAt
 
 /** 再生位置（秒）のずれ（ミリ秒）。正なら音が進んでいる（早く鳴る）、負なら遅れている */
 export const trackDrift = (position: number, startAt: number, now: number) => position * 1000 - (now - startAt);
+
+/** 発売のこの時間より前は、音声が長くなりすぎるので作らない（30分で約29MB。iPhone 8 でも無理のない長さ） */
+export const TRACK_LIMIT_MS = 30 * 60_000;
+/** 最初の音までこれより短いときは、位置を合わせる時間がないので作らない */
+export const TRACK_MIN_MS = 10_000;
+/** 発売時刻のポーンが鳴り終わるまで流す */
+export const TRACK_TAIL_MS = 3000;
+
+/** none: 要らない　early: まだ早い　open: 作れる　near: もうすぐ鳴るので間に合わない */
+export function trackWindow(now: number, settings: ChimeSettings, release: number | null): 'none' | 'early' | 'open' | 'near' {
+  if (release === null || settings.release === 0 || release <= now) return 'none';
+  if (release - now > TRACK_LIMIT_MS) return 'early';
+  return release - settings.release * 1000 - now < TRACK_MIN_MS ? 'near' : 'open';
+}

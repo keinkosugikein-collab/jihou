@@ -1,64 +1,55 @@
 // 時報音。Web Audio で合成する（音声ファイルを読み込まない）。
 // 鳴らす時刻は AudioContext の時計で先に予約するので、タブが裏にあって画面の更新が止まっていても時刻どおりに鳴る。
+import { AudioKeeper } from './audio-keeper.ts';
 import type { ChimeEvent } from './chime.ts';
 import { TONES } from './tones.ts';
 
 /** off: 利用者がOFF　on: 鳴らせる　blocked: ONだがブラウザが音を止めている（ボタン操作が必要）　unsupported: 鳴らせない */
 export type SoundState = 'off' | 'on' | 'blocked' | 'unsupported';
 
-const AudioContextClass: typeof AudioContext | undefined =
-  typeof window === 'undefined' ? undefined : (window.AudioContext ?? (window as any).webkitAudioContext);
-
 export class ChimePlayer {
-  private context?: AudioContext;
+  private keeper: AudioKeeper;
   /** 予約済みの音。キーは鳴らす時刻（正しい時刻のミリ秒） */
   private scheduled = new Map<number, { when: number; nodes: OscillatorNode[] }>();
 
-  constructor(public enabled: boolean, private onStateChange: () => void) {}
-
-  get state(): SoundState {
-    if (!AudioContextClass) return 'unsupported';
-    if (!this.enabled) return 'off';
-    return this.context?.state === 'running' ? 'on' : 'blocked';
+  constructor(public enabled: boolean, private onStateChange: () => void) {
+    this.keeper = new AudioKeeper({
+      onChange: () => {
+        if (!this.keeper.running) this.cancel();
+        this.onStateChange();
+      },
+      onReplace: () => this.scheduled.clear(),
+    });
   }
 
-  private ensureContext(): AudioContext | undefined {
-    if (!this.context && AudioContextClass) {
-      try {
-        this.context = new AudioContextClass();
-        this.context.addEventListener('statechange', () => {
-          if (this.context!.state !== 'running') this.cancel();
-          this.onStateChange();
-        });
-      } catch {
-        return undefined;
-      }
-    }
-    return this.context;
+  private get context(): AudioContext | undefined {
+    return this.keeper.context;
+  }
+
+  get state(): SoundState {
+    if (!this.keeper.supported) return 'unsupported';
+    if (!this.enabled) return 'off';
+    return this.keeper.running ? 'on' : 'blocked';
+  }
+
+  /** 鳴っていた音が止まり、操作がないと戻せない */
+  get lost(): boolean {
+    return this.state === 'blocked' && this.keeper.lost;
+  }
+
+  /** ボタン操作のときに unlock() した方がよい */
+  get needsGesture(): boolean {
+    return this.state === 'blocked' || (this.state === 'on' && this.keeper.suspect);
   }
 
   /** 音を出せる状態にする。ブラウザの制限があるため、ボタン操作の中で呼ぶ */
-  async unlock(): Promise<void> {
-    const context = this.ensureContext();
-    if (!context) return;
-    try {
-      // iPhone は、操作の中で一度音（無音でよい）を鳴らすと、以後は予約した音も鳴る
-      const source = context.createBufferSource();
-      source.buffer = context.createBuffer(1, 1, 22050);
-      source.connect(context.destination);
-      source.start();
-      if (context.state !== 'running') await context.resume();
-    } catch {
-      /* 鳴らせないときは state が blocked のまま */
-    }
-    this.onStateChange();
+  unlock(): Promise<void> {
+    return this.keeper.unlock();
   }
 
   /** ページを開いたとき。ブラウザが許していれば操作なしで鳴らせる（多くの場合は blocked になる） */
   tryResume(): void {
-    if (!this.enabled) return;
-    const context = this.ensureContext();
-    if (context && context.state !== 'running') void context.resume().catch(() => {});
+    if (this.enabled) this.keeper.resumeQuietly();
   }
 
   setEnabled(on: boolean): void {

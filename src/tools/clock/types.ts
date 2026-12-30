@@ -8,6 +8,8 @@ export interface ClockOptions {
   countdownOpen: boolean;
   /** 時報音の初期設定（利用者が変えたらブラウザに保存した方を使う） */
   chime: ChimeSettings;
+  /** 発売時刻の時報音を、ほかのタブ・アプリを表示している間も鳴らす（shared/track-player.ts） */
+  background?: boolean;
   /** アナログ時計に切り替えられるようにする */
   analog: boolean;
   /** 「午後3時25分40秒」の形でも表示する */
@@ -24,6 +26,7 @@ export interface ClockPage extends ContentPage {
 export interface ClockConfig {
   slug: string;
   chime: ChimeSettings;
+  background: boolean;
   analog: boolean;
   readout: boolean;
   messages: Pick<Messages, 'clock' | 'sound' | 'wake' | 'countdown' | 'common'>;

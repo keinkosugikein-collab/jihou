@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { planChimes } from '../src/shared/chime.ts';
-import { TRACK_RATE, chimeTrack, trackDrift } from '../src/shared/chime-track.ts';
+import { TRACK_RATE, chimeTrack, trackDrift, trackWindow } from '../src/shared/chime-track.ts';
 
 const START = Date.UTC(2026, 11, 30, 0, 58, 0, 0);
 const RELEASE = START + 120_000;
@@ -55,4 +55,16 @@ test('再生位置のずれ：正なら進み、負なら遅れ', () => {
   assert.equal(trackDrift(10, START, START + 10_000), 0);
   assert.equal(trackDrift(9.8, START, START + 10_000), -200);
   assert.equal(trackDrift(10.1, START, START + 10_000), 100);
+});
+
+test('音声を作る時期：30分前から、最初の音の10秒前まで', () => {
+  const at = (before: number, release: 0 | 3 | 10 = 10) => trackWindow(RELEASE - before, { minute: false, release }, RELEASE);
+  assert.equal(at(30 * 60_000 + 1), 'early');
+  assert.equal(at(30 * 60_000), 'open');
+  assert.equal(at(20_000), 'open');
+  assert.equal(at(19_999), 'near');
+  assert.equal(at(19_999, 3), 'open', '3秒前からなら、まだ間に合う');
+  assert.equal(at(0), 'none', '発売時刻を過ぎた');
+  assert.equal(at(60_000, 0), 'none', '発売時刻の前に鳴らさない設定');
+  assert.equal(trackWindow(START, { minute: true, release: 10 }, null), 'none', '発売時刻が空');
 });

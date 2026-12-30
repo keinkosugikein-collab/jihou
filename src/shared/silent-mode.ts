@@ -95,6 +95,11 @@ export class SilentModeOverride {
     }
   }
 
+  /** ほかの <audio> がページ全体を「再生」の扱いにしている間は、無音の音声を休ませる（engage() で戻る） */
+  suspend(): void {
+    this.audio?.pause();
+  }
+
   /** 使う設定なのに <audio> が止まっている（ページを開き直した・ほかのアプリが音を出した） */
   get needsGesture(): boolean {
     return this.active && !this.usingSession && (!this.audio || this.audio.paused);

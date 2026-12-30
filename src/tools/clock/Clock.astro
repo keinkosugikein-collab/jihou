@@ -19,6 +19,7 @@ const s = t.sound;
 const config: ClockConfig = {
   slug,
   chime: o.chime,
+  background: o.background === true,
   analog: o.analog,
   readout: o.readout,
   messages: { clock: t.clock, sound: t.sound, wake: t.wake, countdown: t.countdown, common: t.common },
@@ -63,6 +64,8 @@ const ticks = Array.from({ length: 60 }, (_, i) => i);
     <button type="button" class="btn" data-el="wake" aria-pressed="false" data-hide-in-full>{t.wake.off}</button>
     <button type="button" class="btn" data-el="resync" data-hide-in-full>{c.resync}</button>
   </div>
+  <button type="button" class="btn btn-primary btn-resume" data-el="resume" hidden>{s.lost}</button>
+  {o.background && <p class="clock-ready" data-el="track-note" role="status" hidden></p>}
   <p class="clock-note" data-el="sound-note" role="status" hidden></p>
   <p class="clock-note" data-el="wake-note" role="status" data-hide-in-full hidden></p>
 

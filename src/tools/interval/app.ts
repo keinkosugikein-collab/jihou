@@ -88,7 +88,7 @@ let silentHint = false;
 function unlockAudio(forTest = false) {
   if (silentPref && (audio.enabled || forTest)) silentMode.engage();
   else silentMode.release();
-  if ((audio.enabled || forTest) && !audio.running) void audio.unlock();
+  if ((audio.enabled || forTest) && audio.needsGesture) void audio.unlock();
 }
 
 // ---- 表示 ----
@@ -291,6 +291,8 @@ must('share').addEventListener('click', async () => {
 // ---- 音の設定 ----
 const soundButton = must<HTMLButtonElement>('sound');
 const soundNote = must('sound-note');
+const resumeButton = must<HTMLButtonElement>('resume');
+resumeButton.addEventListener('click', () => unlockAudio());
 const volumeInput = must<HTMLInputElement>('volume');
 volumeInput.value = String(Math.round(audio.volume * 100));
 
@@ -301,9 +303,10 @@ function renderSound() {
   soundButton.textContent = needsAction ? m.sound.unlock : s === 'off' ? m.sound.off : m.sound.on;
   soundButton.setAttribute('aria-pressed', String(s !== 'off' && s !== 'unsupported'));
   soundButton.disabled = s === 'unsupported';
+  resumeButton.hidden = !(needsAction && audio.lost);
   say(soundNote,
     s === 'unsupported' ? m.sound.unsupported
-    : needsAction ? m.sound.blocked
+    : needsAction ? (audio.lost ? '' : m.sound.blocked)
     : s === 'on' && silentHint && !silentPref ? ms.silentHint
     : '');
 }

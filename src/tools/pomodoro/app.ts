@@ -99,7 +99,7 @@ function applySilentMode(forTest = false) {
 /** ボタン操作の中で呼ぶ。音を出せる状態にする */
 function unlockAudio() {
   applySilentMode();
-  if ((audio.alarmEnabled || noiseOn) && !audio.running) void audio.unlock();
+  if ((audio.alarmEnabled || noiseOn) && audio.needsGesture) void audio.unlock();
 }
 
 /** 今のラウンドの終わりの音を予約する */
@@ -322,6 +322,8 @@ must('share').addEventListener('click', async () => {
 // ---- 終了の音 ----
 const alarmButton = must<HTMLButtonElement>('alarm');
 const soundNote = must('sound-note');
+const resumeButton = must<HTMLButtonElement>('resume');
+resumeButton.addEventListener('click', unlockAudio);
 const alarmKind = must<HTMLSelectElement>('alarm-kind');
 const alarmVolume = must<HTMLInputElement>('alarm-volume');
 alarmKind.value = audio.alarmKind;
@@ -334,9 +336,10 @@ function renderSound() {
   alarmButton.textContent = needsAction ? m.alarm.unlock : s === 'off' ? m.alarm.off : m.alarm.on;
   alarmButton.setAttribute('aria-pressed', String(s !== 'off' && s !== 'unsupported'));
   alarmButton.disabled = s === 'unsupported';
+  resumeButton.hidden = !(audio.lost && state.status !== 'idle' && (audio.alarmEnabled || noiseOn));
   say(soundNote,
     s === 'unsupported' ? m.alarm.unsupported
-    : needsAction ? m.alarm.blocked
+    : needsAction ? (audio.lost ? '' : m.alarm.blocked)
     : s === 'on' && silentHint && !silentPref ? ms.silentHint
     : '');
 }
@@ -349,7 +352,7 @@ alarmButton.addEventListener('click', () => {
     if (appleMobile && !silentPref) silentHint = true;
   }
   applySilentMode();
-  if (audio.alarmEnabled && !audio.running) void audio.unlock();
+  if (audio.alarmEnabled && audio.needsGesture) void audio.unlock();
   saveAlarm();
   renderSound();
   scheduleAlarm();
@@ -424,12 +427,15 @@ setupFullscreen(root, must<HTMLButtonElement>('fullscreen'), { enter: common.ful
 // ブラウザが音を止めているときは、どこかを操作したついでに有効にする
 const unlockOnGesture = (event: Event) => {
   // 終了の音のボタンは、押したときの表示（ON・OFF・音を有効にする）どおりに、ボタン側で処理する
-  if (alarmButton.contains(event.target as Node)) return;
+  if (alarmButton.contains(event.target as Node) || resumeButton.contains(event.target as Node)) return;
+  // iPhone で裏から戻ったあとの作り直しは、指を置いただけでは音を出せないので、押したときだけ行う
+  if (audio.running && event.type !== 'click') return;
   if (silentPref && (audio.alarmEnabled || noiseOn) && silentMode.needsGesture) silentMode.engage();
-  if ((audio.alarmEnabled || noiseOn) && !audio.running) void audio.unlock();
+  if ((audio.alarmEnabled || noiseOn) && audio.needsGesture) void audio.unlock();
 };
 addEventListener('pointerdown', unlockOnGesture, { capture: true });
 addEventListener('keydown', unlockOnGesture, { capture: true });
+addEventListener('click', unlockOnGesture, { capture: true });
 
 // タブに戻ってきたら、離れている間の分を進めて、音を予約し直す
 document.addEventListener('visibilitychange', () => {

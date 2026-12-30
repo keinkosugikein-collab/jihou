@@ -92,6 +92,7 @@ for (const lang of langs) {
     assert.equal(bySlug[''].countdownOpen, false, 'トップは秒読みが空欄（閉じている）');
     assert.equal(bySlug.ticket.countdownOpen, true, 'チケット：発売時刻の欄を最初から表示');
     assert.equal(bySlug.ticket.chime.release, 10, 'チケット：10秒前から時報音');
+    assert.deepEqual(pages.filter((p: any) => p.clock?.background).map((p: any) => p.slug), ['ticket'], '裏でも鳴らすのはチケットだけ');
     assert.equal(bySlug.adjust.chime.minute, true, '時刻合わせ：毎分の時報音');
     assert.equal(bySlug.adjust.analog, true, '時刻合わせ：アナログ表示を選べる');
     assert.equal(bySlug['117'].chime.minute, true, '117：毎分の時報音');
